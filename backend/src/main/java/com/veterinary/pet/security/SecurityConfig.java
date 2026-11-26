@@ -1,6 +1,8 @@
 package com.veterinary.pet.security;
 
+import java.util.Arrays;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,6 +23,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 public class SecurityConfig {
+
+    @Value("${app.cors.origins}")
+    private String origenesCors;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -47,7 +52,10 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:4200"));
+        config.setAllowedOrigins(Arrays.stream(origenesCors.split(","))
+                .map(String::trim)
+                .filter(origen -> !origen.isEmpty())
+                .toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
@@ -73,7 +81,7 @@ public class SecurityConfig {
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/usuarios/**").hasRole("ADMIN")
-                .requestMatchers("/reportes/**").hasRole("ADMIN")
+                .requestMatchers("/reportes/**", "/atenciones/**", "/vacunas/**", "/vacunaciones/**", "/productos/**").hasRole("ADMIN")
                 .requestMatchers("/citas/**").hasAnyRole("ADMIN", "USER")
                 .requestMatchers("/ventas/**").hasAnyRole("ADMIN", "USER")
                 .anyRequest().authenticated());

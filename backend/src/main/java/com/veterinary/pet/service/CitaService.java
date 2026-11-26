@@ -50,12 +50,15 @@ public class CitaService {
         return convertirARespuesta(citaRepository.save(cita));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public CitaResponseDTO actualizarCita(Long id, CitaRequestDTO request) {
         validarRequest(request);
 
-        Cita cita = citaRepository.findById(id)
+        Cita cita = citaRepository.buscarParaAtender(id)
                 .orElseThrow(() -> new IllegalArgumentException("Cita no encontrada"));
-
+        if (cita.getEstado() == EstadoCita.ATENDIDA) {
+            throw new IllegalArgumentException("Una cita atendida conserva sus datos históricos");
+        }
         asignarDatos(cita, request);
         return convertirARespuesta(citaRepository.save(cita));
     }
@@ -68,6 +71,7 @@ public class CitaService {
 
     public CitaCatalogosDTO obtenerCatalogos() {
         List<CatalogoDTO> mascotas = mascotaRepository.findAll().stream()
+                .filter(m -> m.getEstado() == com.veterinary.pet.entity.EstadoMascota.ACTIVO)
                 .map(m -> new CatalogoDTO(
                         m.getIdMascota(),
                         m.getNombre() + " - " + m.getPropietario().getNombre()
@@ -75,11 +79,13 @@ public class CitaService {
                 .toList();
 
         List<CatalogoDTO> servicios = servicioRepository.findAll().stream()
+                .filter(Servicio::isActivo)
                 .map(s -> new CatalogoDTO(s.getIdServicio(), s.getNombre()))
                 .toList();
 
         List<CatalogoDTO> veterinarios = usuarioRepository.findAll().stream()
-                .filter(u -> u.getRol() != null && "ADMIN".equals(u.getRol().getNombre()))
+                .filter(u -> u.getEstado() == com.veterinary.pet.entity.EstadoUsuario.ACTIVO
+                        && u.getRol() != null && "ADMIN".equals(u.getRol().getNombre()))
                 .map(u -> new CatalogoDTO(
                         u.getIdUsuario(),
                         u.getNombre() + " " + u.getApellido()))
@@ -102,6 +108,19 @@ public class CitaService {
             throw new IllegalArgumentException("El usuario seleccionado no es veterinario");
         }
 
+        if (mascota.getEstado() != com.veterinary.pet.entity.EstadoMascota.ACTIVO
+                && (cita.getMascota() == null || !mascota.getIdMascota().equals(cita.getMascota().getIdMascota()))) {
+            throw new IllegalArgumentException("La mascota no está activa");
+        }
+        if (!servicio.isActivo()
+                && (cita.getServicio() == null || !servicio.getIdServicio().equals(cita.getServicio().getIdServicio()))) {
+            throw new IllegalArgumentException("El servicio no está activo");
+        }
+        if (veterinario.getEstado() != com.veterinary.pet.entity.EstadoUsuario.ACTIVO
+                && (cita.getVeterinario() == null || !veterinario.getIdUsuario().equals(cita.getVeterinario().getIdUsuario()))) {
+            throw new IllegalArgumentException("El veterinario no está activo");
+        }
+
         cita.setMascota(mascota);
         cita.setServicio(servicio);
         cita.setVeterinario(veterinario);
@@ -112,12 +131,19 @@ public class CitaService {
     }
 
     private void validarRequest(CitaRequestDTO request) {
+        if (request.getEstado() == EstadoCita.ATENDIDA) {
+            throw new IllegalArgumentException("Registra una atención para cerrar la cita");
+        }
         if (request.getIdMascota() == null || request.getIdServicio() == null
                 || request.getIdVeterinario() == null || request.getFechaHora() == null) {
             throw new IllegalArgumentException("Mascota, servicio, veterinario y fecha son obligatorios");
         }
         if (request.getMotivo() == null || request.getMotivo().isBlank()) {
             throw new IllegalArgumentException("El motivo es obligatorio");
+        }
+        if (request.getMotivo().trim().length() < 3 || request.getMotivo().length() > 250
+                || (request.getObservaciones() != null && request.getObservaciones().length() > 500)) {
+            throw new IllegalArgumentException("Revisa la longitud del motivo y las observaciones");
         }
     }
 

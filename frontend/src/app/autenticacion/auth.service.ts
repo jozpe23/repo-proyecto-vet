@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { entorno } from '../../environments/entorno';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 
@@ -14,7 +15,7 @@ export interface RespuestaLogin {
 })
 export class AuthService {
   private http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:8080/auth/login';
+  private readonly apiUrl = entorno.urlApi + '/auth/login';
 
   private token: string | null = localStorage.getItem('token');
   private rol: string | null = localStorage.getItem('rol');

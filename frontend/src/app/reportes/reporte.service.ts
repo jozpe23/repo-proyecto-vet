@@ -1,4 +1,5 @@
 import { HttpClient } from '@angular/common/http';
+import { entorno } from '../../environments/entorno';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -16,7 +17,7 @@ export interface ResumenReporte {
   providedIn: 'root',
 })
 export class ReporteService {
-  private readonly apiUrl = 'http://localhost:8080/reportes/resumen';
+  private readonly apiUrl = entorno.urlApi + '/reportes/resumen';
 
   constructor(private http: HttpClient) {}
 

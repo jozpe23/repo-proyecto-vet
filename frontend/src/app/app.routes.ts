@@ -8,6 +8,12 @@ import { ReportesComponent } from './reportes/reportes.component';
 import { ServiciosComponent } from './servicios/servicios.component';
 import { UsuariosComponent } from './usuarios/usuarios.component';
 import { VentasComponent } from './ventas/ventas.component';
+import { ProductosComponent } from './productos/productos.component';
+import { VacunasComponent } from './vacunas/vacunas.component';
+import { VacunacionesComponent } from './vacunaciones/vacunaciones.component';
+import { AtencionesComponent } from './atenciones/atenciones.component';
+import { PropietariosComponent } from './propietarios/propietarios.component';
+import { MascotasComponent } from './mascotas/mascotas.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -34,5 +40,11 @@ export const routes: Routes = [
     canActivate: [authGuard, roleGuard],
     data: { rol: 'ADMIN' },
   },
+  { path: 'propietarios', component: PropietariosComponent, canActivate: [authGuard] },
+  { path: 'mascotas', component: MascotasComponent, canActivate: [authGuard] },
+  { path: 'atenciones', component: AtencionesComponent, canActivate: [authGuard, roleGuard], data: { rol: 'ADMIN' } },
+  { path: 'vacunas', component: VacunasComponent, canActivate: [authGuard, roleGuard], data: { rol: 'ADMIN' } },
+  { path: 'vacunaciones', component: VacunacionesComponent, canActivate: [authGuard, roleGuard], data: { rol: 'ADMIN' } },
+  { path: 'productos', component: ProductosComponent, canActivate: [authGuard, roleGuard], data: { rol: 'ADMIN' } },
   { path: '**', redirectTo: 'login' },
 ];

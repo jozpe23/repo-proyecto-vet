@@ -60,15 +60,13 @@ public class VentaController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> eliminar(@PathVariable Long id) {
-        try {
-            ventaService.eliminarVenta(id);
-            return ResponseEntity.noContent().build();
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", ex.getMessage()));
-        } catch (DataIntegrityViolationException ex) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("error", "No se puede eliminar la venta porque tiene detalles asociados"));
-        }
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "Las ventas se conservan en el historial. Usa la opción Anular"));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<?> conflicto() {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "La venta no se pudo guardar por un cambio en sus datos relacionados"));
     }
 }

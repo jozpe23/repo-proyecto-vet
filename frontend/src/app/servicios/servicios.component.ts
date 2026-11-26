@@ -21,20 +21,21 @@ export class ServiciosComponent implements OnInit {
   formularioServicio = new FormGroup({
     nombre: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(2)],
+      validators: [Validators.required, Validators.minLength(2), Validators.maxLength(255), Validators.pattern(/\S/)],
     }),
     descripcion: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required],
+      validators: [Validators.required, Validators.maxLength(255), Validators.pattern(/\S/)],
     }),
     precio: new FormControl(0, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(0)],
+      validators: [Validators.required, Validators.min(0), Validators.max(99999999.99), Validators.pattern(/^\d+(\.\d{1,2})?$/)],
     }),
     duracion: new FormControl(30, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(1)],
+      validators: [Validators.required, Validators.min(1), Validators.max(2147483647), Validators.pattern(/^\d+$/)],
     }),
+    activo: new FormControl(true, { nonNullable: true }),
   });
   formularioEnviado = false;
   estaCargando = false;
@@ -89,6 +90,7 @@ export class ServiciosComponent implements OnInit {
       descripcion: formulario.descripcion.trim(),
       precio: formulario.precio,
       duracion: formulario.duracion,
+      activo: formulario.activo,
     };
     const idServicio = this.servicioSeleccionado?.idServicio;
     const solicitud = idServicio
@@ -115,9 +117,10 @@ export class ServiciosComponent implements OnInit {
     this.servicioSeleccionado = servicio;
     this.formularioServicio.setValue({
       nombre: servicio.nombre,
-      descripcion: servicio.descripcion,
+      descripcion: servicio.descripcion ?? '',
       precio: servicio.precio,
       duracion: servicio.duracion,
+      activo: servicio.activo,
     });
     this.formularioEnviado = false;
     this.mensajeExito = '';
@@ -133,6 +136,7 @@ export class ServiciosComponent implements OnInit {
       descripcion: '',
       precio: 0,
       duracion: 30,
+      activo: true,
     });
     this.formularioEnviado = false;
     this.detectorCambios.detectChanges();

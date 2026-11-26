@@ -1,0 +1,155 @@
+<div class="min-vh-100 bg-light d-flex flex-column">
+  <nav class="navbar bg-navbar-black px-4 py-3 shadow-sm">
+    <div class="container-fluid">
+      <a class="navbar-brand fw-bold text-white" routerLink="/panel">PetaPet</a>
+      <a class="btn btn-outline-light btn-sm" routerLink="/panel">Volver al panel</a>
+    </div>
+  </nav>
+  <main class="container my-4 flex-grow-1">
+    <h1 class="h3 fw-bold mb-4">Historial de vacunaciones</h1>
+    <div *ngIf="mensajeError" class="alert alert-danger" role="alert">{{ mensajeError }}</div>
+    <div *ngIf="mensajeExito" class="alert alert-success" role="status">{{ mensajeExito }}</div>
+    <section class="dashboard-card mb-4">
+      <h2 class="h5 fw-bold mb-3">Registrar</h2>
+      <form [formGroup]="formulario" (ngSubmit)="guardar()">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="idMascota">Mascota</label>
+            <select id="idMascota" class="form-select" formControlName="idMascota">
+              <option [ngValue]="null">Selecciona una opción</option>
+              <option *ngFor="let registro of mascotas" [ngValue]="registro.idMascota">
+                {{ registro.nombre + ' — ' + registro.propietario }}
+              </option>
+            </select>
+            <div
+              *ngIf="formulario.controls.idMascota.touched && formulario.controls.idMascota.invalid"
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="idVacuna">Vacuna</label>
+            <select id="idVacuna" class="form-select" formControlName="idVacuna">
+              <option [ngValue]="null">Selecciona una opción</option>
+              <option *ngFor="let registro of vacunas" [ngValue]="registro.idVacuna">
+                {{ registro.nombre }}
+              </option>
+            </select>
+            <div
+              *ngIf="formulario.controls.idVacuna.touched && formulario.controls.idVacuna.invalid"
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="fechaAplicacion">Fecha de aplicación</label>
+            <input
+              id="fechaAplicacion"
+              class="form-control"
+              type="date"
+              formControlName="fechaAplicacion"
+            />
+            <div
+              *ngIf="
+                formulario.controls.fechaAplicacion.touched &&
+                formulario.controls.fechaAplicacion.invalid
+              "
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="proximaDosis">Próxima dosis</label>
+            <input
+              id="proximaDosis"
+              class="form-control"
+              type="date"
+              formControlName="proximaDosis"
+            />
+            <div
+              *ngIf="
+                formulario.controls.proximaDosis.touched && formulario.controls.proximaDosis.invalid
+              "
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="lote">Lote</label>
+            <input id="lote" class="form-control" type="text" formControlName="lote" />
+            <div
+              *ngIf="formulario.controls.lote.touched && formulario.controls.lote.invalid"
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="observaciones">Observaciones</label>
+            <textarea
+              id="observaciones"
+              class="form-control"
+              formControlName="observaciones"
+              rows="2"
+            ></textarea>
+            <div
+              *ngIf="
+                formulario.controls.observaciones.touched &&
+                formulario.controls.observaciones.invalid
+              "
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary mt-3" [disabled]="estaGuardando">
+          {{ estaGuardando ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </form>
+    </section>
+    <section class="dashboard-card">
+      <h2 class="h5 fw-bold mb-3">Registros</h2>
+      <label for="filtroMascota" class="form-label">Filtrar historial por mascota</label>
+      <select id="filtroMascota" class="form-select mb-3" [formControl]="filtroMascota">
+        <option [ngValue]="null">Todas las mascotas</option>
+        <option *ngFor="let mascota of mascotas" [ngValue]="mascota.idMascota">
+          {{ mascota.nombre }} — {{ mascota.propietario }}
+        </option>
+      </select>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Mascota</th>
+              <th>Vacuna</th>
+              <th>Veterinario</th>
+              <th>Aplicación</th>
+              <th>Próxima dosis</th>
+              <th>Lote</th>
+              <th>Observaciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let registro of registrosVisibles">
+              <td>{{ registro.mascota }}</td>
+              <td>{{ registro.vacuna }}</td>
+              <td>{{ registro.veterinario }}</td>
+              <td>{{ registro.fechaAplicacion }}</td>
+              <td>{{ registro.proximaDosis }}</td>
+              <td>{{ registro.lote }}</td>
+              <td>{{ registro.observaciones }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p *ngIf="registrosVisibles.length === 0" class="text-secondary mb-0">
+        No hay registros para mostrar.
+      </p>
+    </section>
+  </main>
+</div>

@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { CatalogosVenta, DatosVenta, Venta, VentaService } from './venta.service';
+import { CatalogosVenta, DatosVenta, LineaVenta, Venta, VentaService } from './venta.service';
 
 @Component({
   selector: 'app-ventas',
@@ -16,20 +16,49 @@ export class VentasComponent implements OnInit {
   private detectorCambios = inject(ChangeDetectorRef);
 
   listaVentas: Venta[] = [];
-  catalogos: CatalogosVenta = { propietarios: [] };
+  catalogos: CatalogosVenta = { propietarios: [], productos: [] };
   ventaSeleccionada: Venta | null = null;
   formularioVenta = new FormGroup({
     idPropietario: new FormControl<number | null>(null),
-    total: new FormControl(0, {
-      nonNullable: true,
-      validators: [Validators.required, Validators.min(0)],
-    }),
-    estado: new FormControl<'REGISTRADA' | 'ANULADA'>('REGISTRADA', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
+    detalles: new FormArray([this.crearLinea()]),
   });
-  formularioEnviado = false;
+
+  get detalles() {
+    return this.formularioVenta.controls.detalles;
+  }
+
+  get totalEstimado(): number {
+    return this.detalles.controls.reduce((total, control) => {
+      const linea = control.getRawValue();
+      const producto = this.catalogos.productos.find(
+        (item) => item.idProducto === linea.idProducto,
+      );
+      return total + (producto?.precio ?? 0) * (linea.cantidad ?? 0);
+    }, 0);
+  }
+
+  agregarLinea(): void {
+    this.detalles.push(this.crearLinea());
+  }
+
+  quitarLinea(indice: number): void {
+    if (this.detalles.length > 1) {
+      this.detalles.removeAt(indice);
+    }
+  }
+
+  private crearLinea() {
+    return new FormGroup({
+      idProducto: new FormControl<number | null>(null, Validators.required),
+      cantidad: new FormControl<number | null>(1, [
+        Validators.required,
+        Validators.min(1),
+        Validators.max(2147483647),
+        Validators.pattern(/^\d+$/),
+      ]),
+    });
+  }
+
   estaCargando = false;
   estaGuardando = false;
   mensajeExito = '';
@@ -46,7 +75,7 @@ export class VentasComponent implements OnInit {
         this.catalogos = catalogos;
         this.detectorCambios.detectChanges();
       },
-      error: (error) => this.mostrarError(error, 'No fue posible cargar los propietarios.'),
+      error: (error) => this.mostrarError(error, 'No fue posible cargar los catálogos de ventas.'),
     });
   }
 
@@ -69,26 +98,38 @@ export class VentasComponent implements OnInit {
   }
 
   guardarVenta(): void {
-    this.formularioEnviado = true;
-
-    if (this.formularioVenta.invalid) {
-      this.formularioVenta.markAllAsTouched();
-      this.mensajeError = 'Revisa los campos del formulario.';
-      this.detectorCambios.detectChanges();
+    if (this.estaGuardando) {
       return;
+    }
+    const datosVenta: DatosVenta = {
+      idPropietario: this.formularioVenta.controls.idPropietario.value,
+    };
+    if (!this.ventaSeleccionada) {
+      const lineas: LineaVenta[] = [];
+      this.detalles.markAllAsTouched();
+      if (this.detalles.invalid) {
+        this.mensajeError = 'Selecciona productos y cantidades válidas.';
+        return;
+      }
+      for (const control of this.detalles.controls) {
+        const { idProducto, cantidad } = control.getRawValue();
+        const producto = this.catalogos.productos.find((item) => item.idProducto === idProducto);
+        if (!producto || cantidad === null || cantidad > producto.stock) {
+          this.mensajeError = 'Revisa el stock disponible y las cantidades.';
+          return;
+        }
+        if (lineas.some((linea) => linea.idProducto === producto.idProducto)) {
+          this.mensajeError = 'Agrega cada producto una sola vez.';
+          return;
+        }
+        lineas.push({ idProducto: producto.idProducto, cantidad });
+      }
+      datosVenta.detalles = lineas;
     }
 
     this.estaGuardando = true;
     this.mensajeExito = '';
     this.mensajeError = '';
-    this.detectorCambios.detectChanges();
-
-    const formulario = this.formularioVenta.getRawValue();
-    const datosVenta: DatosVenta = {
-      idPropietario: formulario.idPropietario,
-      total: formulario.total,
-      estado: formulario.estado,
-    };
     const solicitud = this.ventaSeleccionada
       ? this.ventaService.actualizarVenta(this.ventaSeleccionada.idVenta, datosVenta)
       : this.ventaService.registrarVenta(datosVenta);
@@ -101,6 +142,7 @@ export class VentasComponent implements OnInit {
         this.estaGuardando = false;
         this.cancelarEdicion();
         this.cargarVentas();
+        this.cargarCatalogos();
       },
       error: (error) => {
         this.estaGuardando = false;
@@ -111,12 +153,7 @@ export class VentasComponent implements OnInit {
 
   editarVenta(venta: Venta): void {
     this.ventaSeleccionada = venta;
-    this.formularioVenta.setValue({
-      idPropietario: venta.idPropietario,
-      total: venta.total,
-      estado: venta.estado,
-    });
-    this.formularioEnviado = false;
+    this.formularioVenta.controls.idPropietario.setValue(venta.idPropietario);
     this.mensajeExito = '';
     this.mensajeError = '';
     this.detectorCambios.detectChanges();
@@ -125,32 +162,34 @@ export class VentasComponent implements OnInit {
 
   cancelarEdicion(): void {
     this.ventaSeleccionada = null;
-    this.formularioVenta.reset({
-      idPropietario: null,
-      total: 0,
-      estado: 'REGISTRADA',
-    });
-    this.formularioEnviado = false;
+    this.formularioVenta.controls.idPropietario.reset();
+    this.detalles.clear();
+    this.agregarLinea();
     this.detectorCambios.detectChanges();
   }
 
-  eliminarVenta(venta: Venta): void {
-    if (!window.confirm('¿Eliminar la venta #' + venta.idVenta + '?')) {
+  anularVenta(venta: Venta): void {
+    if (this.estaGuardando || !window.confirm('¿Anular la venta #' + venta.idVenta + '?')) {
       return;
     }
-
-    this.ventaService.eliminarVenta(venta.idVenta).subscribe({
+    this.estaGuardando = true;
+    this.mensajeError = '';
+    this.mensajeExito = '';
+    this.ventaService.anularVenta(venta.idVenta).subscribe({
       next: () => {
-        this.mensajeExito = 'Venta eliminada correctamente.';
+        this.estaGuardando = false;
+        this.mensajeExito = 'Venta anulada correctamente.';
+        if (this.ventaSeleccionada?.idVenta === venta.idVenta) {
+          this.cancelarEdicion();
+        }
         this.cargarVentas();
+        this.cargarCatalogos();
       },
-      error: (error) => this.mostrarError(error, 'No fue posible eliminar la venta.'),
+      error: (error) => {
+        this.estaGuardando = false;
+        this.mostrarError(error, 'No fue posible anular la venta.');
+      },
     });
-  }
-
-  campoInvalido(nombreCampo: string): boolean {
-    const campo = this.formularioVenta.get(nombreCampo);
-    return !!campo && campo.invalid && (campo.touched || this.formularioEnviado);
   }
 
   private mostrarError(error: HttpErrorResponse, mensajePredeterminado: string): void {

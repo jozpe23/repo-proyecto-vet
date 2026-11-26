@@ -4,7 +4,7 @@
 -- MySQL 8
 -- =====================================================
 
-USE veterinaria_db;
+
 
 
 -- =====================================================
@@ -110,10 +110,10 @@ CREATE TABLE IF NOT EXISTS mascota (
 CREATE TABLE IF NOT EXISTS servicio (
     id_servicio BIGINT AUTO_INCREMENT PRIMARY KEY,
 
-    nombre VARCHAR(100) NOT NULL UNIQUE,
-    descripcion VARCHAR(250),
+    nombre VARCHAR(255) UNIQUE,
+    descripcion VARCHAR(255),
 
-    precio DECIMAL(10,2) NOT NULL,
+    precio DOUBLE,
     duracion_minutos INT NOT NULL DEFAULT 30,
 
     activo BOOLEAN NOT NULL DEFAULT TRUE,
@@ -152,6 +152,10 @@ CREATE TABLE IF NOT EXISTS cita (
     ) NOT NULL DEFAULT 'PENDIENTE',
 
     observaciones VARCHAR(500),
+
+    INDEX idx_cita_fecha (fecha_hora),
+    INDEX idx_cita_estado (estado),
+    INDEX idx_cita_veterinario_fecha (id_veterinario, fecha_hora),
 
     CONSTRAINT fk_cita_mascota
         FOREIGN KEY (id_mascota)
@@ -197,6 +201,8 @@ CREATE TABLE IF NOT EXISTS atencion (
     diagnostico TEXT NOT NULL,
     tratamiento TEXT,
     observaciones TEXT,
+
+    INDEX idx_atencion_mascota_fecha (id_mascota, fecha_atencion),
 
     CONSTRAINT fk_atencion_mascota
         FOREIGN KEY (id_mascota)
@@ -250,6 +256,8 @@ CREATE TABLE IF NOT EXISTS vacunacion (
 
     lote VARCHAR(100),
     observaciones VARCHAR(500),
+
+    INDEX idx_vacunacion_mascota_fecha (id_mascota, fecha_aplicacion),
 
     CONSTRAINT fk_vacunacion_mascota
         FOREIGN KEY (id_mascota)
@@ -317,11 +325,14 @@ CREATE TABLE IF NOT EXISTS venta (
         DEFAULT CURRENT_TIMESTAMP,
 
     total DECIMAL(12,2) NOT NULL DEFAULT 0,
+    stock_descontado BOOLEAN NOT NULL DEFAULT FALSE,
 
     estado ENUM(
         'REGISTRADA',
         'ANULADA'
     ) NOT NULL DEFAULT 'REGISTRADA',
+
+    INDEX idx_venta_fecha (fecha_venta),
 
     CONSTRAINT fk_venta_usuario
         FOREIGN KEY (id_usuario)
@@ -375,28 +386,7 @@ CREATE TABLE IF NOT EXISTS detalle_venta (
 ) ENGINE=InnoDB;
 
 
--- =====================================================
--- 13. ÍNDICES
--- Para optimizar consultas frecuentes
--- =====================================================
 
-CREATE INDEX idx_cita_fecha
-ON cita(fecha_hora);
-
-CREATE INDEX idx_cita_estado
-ON cita(estado);
-
-CREATE INDEX idx_cita_veterinario_fecha
-ON cita(id_veterinario, fecha_hora);
-
-CREATE INDEX idx_atencion_mascota_fecha
-ON atencion(id_mascota, fecha_atencion);
-
-CREATE INDEX idx_vacunacion_mascota_fecha
-ON vacunacion(id_mascota, fecha_aplicacion);
-
-CREATE INDEX idx_venta_fecha
-ON venta(fecha_venta);
 
 
 -- =====================================================
@@ -436,70 +426,7 @@ VALUES
 ('Limpieza dental',
  'Servicio de higiene dental', 100.00, 60);
 
-INSERT IGNORE INTO propietario
-(nombre, apellido, documento, telefono, correo, direccion)
-VALUES
-('Ana', 'Torres', 'PET-1001', '3001112233', 'ana.torres@correo.test', 'Av. Principal 123'),
-('Luis', 'Rojas', 'PET-1002', '3004445566', 'luis.rojas@correo.test', 'Calle Central 456');
 
-INSERT INTO mascota
-(nombre, especie, raza, sexo, fecha_nacimiento, peso, estado, id_propietario)
-SELECT 'Luna', 'Perro', 'Labrador', 'HEMBRA', '2021-05-10', 24.50, 'ACTIVO', p.id_propietario
-FROM propietario p
-WHERE p.documento = 'PET-1001'
-AND NOT EXISTS (
-    SELECT 1 FROM mascota m
-    WHERE m.nombre = 'Luna' AND m.id_propietario = p.id_propietario
-);
-
-INSERT INTO mascota
-(nombre, especie, raza, sexo, fecha_nacimiento, peso, estado, id_propietario)
-SELECT 'Milo', 'Gato', 'Criollo', 'MACHO', '2022-08-15', 5.20, 'ACTIVO', p.id_propietario
-FROM propietario p
-WHERE p.documento = 'PET-1002'
-AND NOT EXISTS (
-    SELECT 1 FROM mascota m
-    WHERE m.nombre = 'Milo' AND m.id_propietario = p.id_propietario
-);
-
-INSERT IGNORE INTO producto
-(codigo, nombre, descripcion, categoria, precio, stock, activo)
-VALUES
-('PROD-001', 'Alimento premium', 'Bolsa de alimento para mascota', 'Alimentos', 28.50, 20, TRUE),
-('PROD-002', 'Collar ajustable', 'Collar de tamaño mediano', 'Accesorios', 18.00, 15, TRUE);
-
-INSERT INTO cita
-(id_mascota, id_servicio, id_veterinario, id_usuario_registro,
- fecha_hora, motivo, estado, observaciones)
-SELECT m.id_mascota, s.id_servicio, v.id_usuario, r.id_usuario,
-       '2026-11-15 10:00:00', 'Control general de Luna', 'CONFIRMADA',
-       'Registro demostrativo'
-FROM mascota m
-JOIN propietario p ON p.id_propietario = m.id_propietario
-JOIN servicio s ON s.nombre = 'Consulta general'
-JOIN usuario v ON v.correo = 'admin@petapet.test'
-JOIN usuario r ON r.correo = 'user@petapet.test'
-WHERE m.nombre = 'Luna' AND p.documento = 'PET-1001'
-AND NOT EXISTS (
-    SELECT 1 FROM cita c WHERE c.motivo = 'Control general de Luna'
-);
-
-INSERT INTO venta
-(id_usuario, id_propietario, fecha_venta, total, estado)
-SELECT u.id_usuario, p.id_propietario, '2026-11-12 10:00:00', 57.00, 'REGISTRADA'
-FROM usuario u
-JOIN propietario p ON p.documento = 'PET-1001'
-WHERE u.correo = 'user@petapet.test'
-AND NOT EXISTS (
-    SELECT 1 FROM venta v WHERE v.fecha_venta = '2026-11-12 10:00:00'
-);
-
-INSERT IGNORE INTO detalle_venta
-(id_venta, id_producto, cantidad, precio_unitario)
-SELECT v.id_venta, p.id_producto, 2, 28.50
-FROM venta v
-JOIN producto p ON p.codigo = 'PROD-001'
-WHERE v.fecha_venta = '2026-11-12 10:00:00';
 
 
 -- =====================================================

@@ -29,35 +29,75 @@
               </option>
             </select>
           </div>
+        </div>
 
-          <div class="col-md-4">
-            <label class="form-label" for="total">Total</label>
-            <input
-              id="total"
-              type="number"
-              class="form-control"
-              formControlName="total"
-              min="0"
-              step="0.01"
-            />
-            <div *ngIf="campoInvalido('total')" class="text-danger small mt-1">
-              <span *ngIf="formularioVenta.get('total')?.hasError('required')">
-                El total es obligatorio.
-              </span>
-              <span *ngIf="formularioVenta.get('total')?.hasError('min')">
-                El total debe ser mayor o igual a 0.
-              </span>
+        <div *ngIf="!ventaSeleccionada" formArrayName="detalles" class="mt-3">
+          <div
+            *ngFor="let linea of detalles.controls; let indice = index"
+            [formGroupName]="indice"
+            class="row g-3 align-items-end mb-3"
+          >
+            <div class="col-md-6">
+              <label [for]="'producto-' + indice" class="form-label">Producto</label>
+              <select [id]="'producto-' + indice" class="form-select" formControlName="idProducto">
+                <option [ngValue]="null">Selecciona un producto</option>
+                <option
+                  *ngFor="let producto of catalogos.productos"
+                  [ngValue]="producto.idProducto"
+                >
+                  {{ producto.nombre }} · S/ {{ producto.precio }} · Stock {{ producto.stock }}
+                </option>
+              </select>
+              <div
+                *ngIf="linea.controls.idProducto.touched && linea.controls.idProducto.invalid"
+                class="text-danger small"
+              >
+                Selecciona un producto.
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label [for]="'cantidad-' + indice" class="form-label">Cantidad</label>
+              <input
+                [id]="'cantidad-' + indice"
+                type="number"
+                class="form-control"
+                formControlName="cantidad"
+                min="1"
+                step="1"
+              />
+              <div
+                *ngIf="linea.controls.cantidad.touched && linea.controls.cantidad.invalid"
+                class="text-danger small"
+              >
+                Ingresa una cantidad entera mayor que cero.
+              </div>
+            </div>
+            <div class="col-md-3">
+              <button
+                type="button"
+                class="btn btn-outline-danger"
+                (click)="quitarLinea(indice)"
+                [disabled]="detalles.length === 1 || estaGuardando"
+              >
+                Quitar
+              </button>
             </div>
           </div>
-
-          <div class="col-md-4">
-            <label class="form-label" for="estado">Estado</label>
-            <select id="estado" class="form-select" formControlName="estado">
-              <option value="REGISTRADA">Registrada</option>
-              <option value="ANULADA">Anulada</option>
-            </select>
-          </div>
+          <button
+            type="button"
+            class="btn btn-outline-primary"
+            (click)="agregarLinea()"
+            [disabled]="estaGuardando"
+          >
+            Agregar producto
+          </button>
+          <p class="mt-3 mb-0 fw-semibold">
+            Total estimado: S/ {{ totalEstimado | number: '1.2-2' }}
+          </p>
         </div>
+        <p *ngIf="ventaSeleccionada" class="mt-3 mb-0">
+          La edición permite corregir el propietario de la venta.
+        </p>
 
         <div class="d-flex gap-2 mt-4">
           <button type="submit" class="btn btn-primary" [disabled]="estaGuardando">
@@ -95,6 +135,7 @@
               <th>Fecha</th>
               <th>Usuario</th>
               <th>Propietario</th>
+              <th>Detalle</th>
               <th>Total</th>
               <th>Estado</th>
               <th>Acciones</th>
@@ -105,14 +146,33 @@
               <td>{{ venta.fechaVenta | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td>{{ venta.usuario }}</td>
               <td>{{ venta.propietario }}</td>
-              <td>S/ {{ venta.total }}</td>
+              <td>
+                <div *ngFor="let detalle of venta.detalles">
+                  {{ detalle.producto }} × {{ detalle.cantidad }} · S/
+                  {{ detalle.precioUnitario | number: '1.2-2' }} por unidad
+                </div>
+                <span *ngIf="venta.detalles.length === 0" class="text-secondary"
+                  >Sin detalle registrado</span
+                >
+              </td>
+              <td>S/ {{ venta.total | number: '1.2-2' }}</td>
               <td>{{ venta.estado }}</td>
               <td class="text-nowrap">
-                <button class="btn btn-sm btn-outline-primary me-2" (click)="editarVenta(venta)">
+                <button
+                  *ngIf="venta.estado === 'REGISTRADA'"
+                  class="btn btn-sm btn-outline-primary me-2"
+                  (click)="editarVenta(venta)"
+                  [disabled]="estaGuardando"
+                >
                   Editar
                 </button>
-                <button class="btn btn-sm btn-outline-danger" (click)="eliminarVenta(venta)">
-                  Eliminar
+                <button
+                  *ngIf="venta.estado === 'REGISTRADA'"
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="anularVenta(venta)"
+                  [disabled]="estaGuardando"
+                >
+                  Anular
                 </button>
               </td>
             </tr>

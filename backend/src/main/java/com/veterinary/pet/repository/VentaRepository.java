@@ -14,6 +14,10 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
 
     List<Venta> findAllByOrderByFechaVentaDesc();
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT v FROM Venta v WHERE v.idVenta = :id")
+    java.util.Optional<Venta> buscarConBloqueo(@Param("id") Long id);
+
     @Query("SELECT COALESCE(SUM(v.total), 0) FROM Venta v WHERE v.estado = :estado")
     BigDecimal sumarPorEstado(@Param("estado") EstadoVenta estado);
 }

@@ -56,7 +56,7 @@ public class UsuarioService {
 
         EstadoUsuario estado = request.getEstado() != null ? request.getEstado() : EstadoUsuario.ACTIVO;
 
-        String passwordEncriptada = passwordEncoder.encode(request.getPassword().trim());
+        String passwordEncriptada = passwordEncoder.encode(request.getPassword());
 
         Usuario nuevoUsuario = new Usuario(
                 request.getNombre().trim(),
@@ -101,7 +101,7 @@ public class UsuarioService {
         }
 
         if (request.getPassword() != null && !request.getPassword().isBlank()) {
-            usuario.setPassword(passwordEncoder.encode(request.getPassword().trim()));
+            usuario.setPassword(passwordEncoder.encode(request.getPassword()));
         }
 
         Usuario usuarioActualizado = usuarioRepository.save(usuario);
@@ -131,11 +131,24 @@ public class UsuarioService {
         if (request.getCorreo() == null || request.getCorreo().isBlank()) {
             throw new IllegalArgumentException("El correo es obligatorio");
         }
+        if (request.getNombre().trim().length() < 2 || request.getNombre().trim().length() > 100
+                || request.getApellido().trim().length() < 2 || request.getApellido().trim().length() > 100) {
+            throw new IllegalArgumentException("Nombre y apellido deben tener entre 2 y 100 caracteres");
+        }
+        if (request.getCorreo().trim().length() > 100
+                || !request.getCorreo().trim().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
+            throw new IllegalArgumentException("Ingresa un correo válido de hasta 100 caracteres");
+        }
         if (request.getIdRol() == null) {
             throw new IllegalArgumentException("El rol es obligatorio");
         }
         if (validarPassword && (request.getPassword() == null || request.getPassword().isBlank())) {
             throw new IllegalArgumentException("La contraseña es obligatoria");
+        }
+        String clave = request.getPassword();
+        if (clave != null && !clave.isEmpty()
+                && (clave.isBlank() || clave.length() < 6 || clave.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)) {
+            throw new IllegalArgumentException("La contraseña debe tener al menos 6 caracteres y ocupar hasta 72 bytes");
         }
     }
 

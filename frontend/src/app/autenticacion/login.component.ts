@@ -194,7 +194,7 @@ export class LoginComponent implements OnInit {
           this.errorMensaje = 'Credenciales no válidas. Revisa el correo y contraseña.';
         } else if (error.status === 0) {
           this.errorMensaje =
-            'No fue posible conectar con el servidor backend en http://localhost:8080.';
+            'No fue posible conectar con el servidor. Intenta nuevamente.';
         } else {
           const respuesta = error.error as { error?: string } | null;
           this.errorMensaje = respuesta?.error || 'No fue posible iniciar sesión en este momento.';

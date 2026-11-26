@@ -1,0 +1,162 @@
+<div class="min-vh-100 bg-light d-flex flex-column">
+  <nav class="navbar bg-navbar-black px-4 py-3 shadow-sm">
+    <div class="container-fluid">
+      <a class="navbar-brand fw-bold text-white" routerLink="/panel">PetaPet</a>
+      <a class="btn btn-outline-light btn-sm" routerLink="/panel">Volver al panel</a>
+    </div>
+  </nav>
+  <main class="container my-4 flex-grow-1">
+    <h1 class="h3 fw-bold mb-4">Atenciones médicas</h1>
+    <div *ngIf="mensajeError" class="alert alert-danger" role="alert">{{ mensajeError }}</div>
+    <div *ngIf="mensajeExito" class="alert alert-success" role="status">{{ mensajeExito }}</div>
+    <section class="dashboard-card mb-4">
+      <h2 class="h5 fw-bold mb-3">Registrar</h2>
+      <form [formGroup]="formulario" (ngSubmit)="guardar()">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="idMascota">Mascota</label>
+            <select id="idMascota" class="form-select" formControlName="idMascota">
+              <option [ngValue]="null">Selecciona una opción</option>
+              <option *ngFor="let registro of mascotas" [ngValue]="registro.idMascota">
+                {{ registro.nombre + ' — ' + registro.propietario }}
+              </option>
+            </select>
+            <div
+              *ngIf="formulario.controls.idMascota.touched && formulario.controls.idMascota.invalid"
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="idCita">Cita</label>
+            <select id="idCita" class="form-select" formControlName="idCita">
+              <option [ngValue]="null">Sin seleccionar</option>
+              <option *ngFor="let registro of citas" [ngValue]="registro.idCita">
+                {{ registro.mascota + ' — ' + (registro.fechaHora | date: 'dd/MM/yyyy HH:mm') }}
+              </option>
+            </select>
+            <div
+              *ngIf="formulario.controls.idCita.touched && formulario.controls.idCita.invalid"
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="peso">Peso (kg)</label>
+            <input
+              id="peso"
+              class="form-control"
+              type="number"
+              formControlName="peso"
+              step="0.01"
+            />
+            <div
+              *ngIf="formulario.controls.peso.touched && formulario.controls.peso.invalid"
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="diagnostico">Diagnóstico</label>
+            <textarea
+              id="diagnostico"
+              class="form-control"
+              formControlName="diagnostico"
+              rows="2"
+            ></textarea>
+            <div
+              *ngIf="
+                formulario.controls.diagnostico.touched && formulario.controls.diagnostico.invalid
+              "
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="tratamiento">Tratamiento</label>
+            <textarea
+              id="tratamiento"
+              class="form-control"
+              formControlName="tratamiento"
+              rows="2"
+            ></textarea>
+            <div
+              *ngIf="
+                formulario.controls.tratamiento.touched && formulario.controls.tratamiento.invalid
+              "
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="observaciones">Observaciones</label>
+            <textarea
+              id="observaciones"
+              class="form-control"
+              formControlName="observaciones"
+              rows="2"
+            ></textarea>
+            <div
+              *ngIf="
+                formulario.controls.observaciones.touched &&
+                formulario.controls.observaciones.invalid
+              "
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary mt-3" [disabled]="estaGuardando">
+          {{ estaGuardando ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </form>
+    </section>
+    <section class="dashboard-card">
+      <h2 class="h5 fw-bold mb-3">Registros</h2>
+      <label for="filtroMascota" class="form-label">Filtrar historial por mascota</label>
+      <select id="filtroMascota" class="form-select mb-3" [formControl]="filtroMascota">
+        <option [ngValue]="null">Todas las mascotas</option>
+        <option *ngFor="let mascota of mascotas" [ngValue]="mascota.idMascota">
+          {{ mascota.nombre }} — {{ mascota.propietario }}
+        </option>
+      </select>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Mascota</th>
+              <th>Veterinario</th>
+              <th>Cita</th>
+              <th>Peso</th>
+              <th>Diagnóstico</th>
+              <th>Tratamiento</th>
+              <th>Observaciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let registro of registrosVisibles">
+              <td>{{ registro.fechaAtencion | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ registro.mascota }}</td>
+              <td>{{ registro.veterinario }}</td>
+              <td>{{ registro.idCita ?? 'Sin cita' }}</td>
+              <td>{{ registro.peso }}</td>
+              <td>{{ registro.diagnostico }}</td>
+              <td>{{ registro.tratamiento }}</td>
+              <td>{{ registro.observaciones }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p *ngIf="registrosVisibles.length === 0" class="text-secondary mb-0">
+        No hay registros para mostrar.
+      </p>
+    </section>
+  </main>
+</div>

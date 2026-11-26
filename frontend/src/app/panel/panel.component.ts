@@ -35,6 +35,48 @@ import { AuthService } from '../autenticacion/auth.service';
         </div>
 
         <div class="row g-4">
+          <div *ngIf="esAdministrador" class="col-md-6">
+            <section class="dashboard-card h-100">
+              <div class="fs-1 text-primary mb-3"><i class="bi bi-card-checklist"></i></div>
+              <h2 class="h5 fw-bold">Productos e inventario</h2>
+              <a class="btn btn-primary" routerLink="/productos">Ir a productos</a>
+            </section>
+          </div>
+          <div *ngIf="esAdministrador" class="col-md-6">
+            <section class="dashboard-card h-100">
+              <div class="fs-1 text-primary mb-3"><i class="bi bi-card-checklist"></i></div>
+              <h2 class="h5 fw-bold">Catálogo de vacunas</h2>
+              <a class="btn btn-primary" routerLink="/vacunas">Ir a vacunas</a>
+            </section>
+          </div>
+          <div *ngIf="esAdministrador" class="col-md-6">
+            <section class="dashboard-card h-100">
+              <div class="fs-1 text-primary mb-3"><i class="bi bi-card-checklist"></i></div>
+              <h2 class="h5 fw-bold">Historial de vacunaciones</h2>
+              <a class="btn btn-primary" routerLink="/vacunaciones">Ir a vacunaciones</a>
+            </section>
+          </div>
+          <div *ngIf="esAdministrador" class="col-md-6">
+            <section class="dashboard-card h-100">
+              <div class="fs-1 text-primary mb-3"><i class="bi bi-card-checklist"></i></div>
+              <h2 class="h5 fw-bold">Atenciones médicas</h2>
+              <a class="btn btn-primary" routerLink="/atenciones">Ir a atenciones</a>
+            </section>
+          </div>
+          <div class="col-md-6">
+            <section class="dashboard-card h-100">
+              <div class="fs-1 text-primary mb-3"><i class="bi bi-card-checklist"></i></div>
+              <h2 class="h5 fw-bold">Gestión de propietarios</h2>
+              <a class="btn btn-primary" routerLink="/propietarios">Ir a propietarios</a>
+            </section>
+          </div>
+          <div class="col-md-6">
+            <section class="dashboard-card h-100">
+              <div class="fs-1 text-primary mb-3"><i class="bi bi-card-checklist"></i></div>
+              <h2 class="h5 fw-bold">Gestión de mascotas</h2>
+              <a class="btn btn-primary" routerLink="/mascotas">Ir a mascotas</a>
+            </section>
+          </div>
           <div class="col-md-6">
             <section class="dashboard-card h-100">
               <div class="fs-1 text-primary mb-3">

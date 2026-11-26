@@ -31,6 +31,17 @@ public class Venta {
     @Enumerated(EnumType.STRING)
     private EstadoVenta estado;
 
+    @Column(name = "stock_descontado", nullable = false)
+    private boolean stockDescontado;
+
+    public boolean isStockDescontado() {
+        return stockDescontado;
+    }
+
+    public void setStockDescontado(boolean stockDescontado) {
+        this.stockDescontado = stockDescontado;
+    }
+
     public Venta() {
     }
 

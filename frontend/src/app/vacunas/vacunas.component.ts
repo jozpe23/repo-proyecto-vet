@@ -1,0 +1,108 @@
+import { CommonModule } from '@angular/common';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { DatosVacuna, Vacuna, VacunaService } from './vacuna.service';
+
+@Component({
+  selector: 'app-vacunas',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  templateUrl: './vacunas.component.html',
+})
+export class VacunasComponent implements OnInit {
+  private servicio = inject(VacunaService);
+  private detectorCambios = inject(ChangeDetectorRef);
+  registros: Vacuna[] = [];
+  seleccionado: Vacuna | null = null;
+  estaGuardando = false;
+  mensajeError = '';
+  mensajeExito = '';
+
+  formulario = new FormGroup({
+    nombre: new FormControl<string>('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(120)],
+    }),
+    descripcion: new FormControl<string | null>(null, { validators: [Validators.maxLength(300)] }),
+  });
+
+  ngOnInit(): void {
+    this.cargar();
+  }
+
+  cargar(): void {
+    this.servicio.listar().subscribe({
+      next: (registros) => {
+        this.registros = registros;
+        this.detectorCambios.detectChanges();
+      },
+      error: (error) => this.mostrarError(error),
+    });
+  }
+
+  guardar(): void {
+    this.mensajeError = '';
+    this.mensajeExito = '';
+    if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+      this.mensajeError = 'Revisa los campos del formulario.';
+      return;
+    }
+    this.estaGuardando = true;
+    const datos: DatosVacuna = this.formulario.getRawValue();
+    const solicitud = this.seleccionado
+      ? this.servicio.actualizar(this.seleccionado.idVacuna, datos)
+      : this.servicio.registrar(datos);
+    solicitud.subscribe({
+      next: () => {
+        this.estaGuardando = false;
+        this.mensajeExito = 'Registro guardado correctamente.';
+        this.limpiarFormulario();
+        this.cargar();
+      },
+      error: (error) => {
+        this.estaGuardando = false;
+        this.mostrarError(error);
+      },
+    });
+  }
+
+  editar(registro: Vacuna): void {
+    this.seleccionado = registro;
+    this.mensajeError = '';
+    this.mensajeExito = '';
+    this.formulario.reset(registro);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  eliminar(registro: Vacuna): void {
+    if (!window.confirm('¿Eliminar este registro?')) {
+      return;
+    }
+    this.mensajeError = '';
+    this.mensajeExito = '';
+    this.servicio.eliminar(registro.idVacuna).subscribe({
+      next: () => {
+        if (this.seleccionado?.idVacuna === registro.idVacuna) {
+          this.limpiarFormulario();
+        }
+        this.mensajeExito = 'Registro eliminado correctamente.';
+        this.cargar();
+        this.detectorCambios.detectChanges();
+      },
+      error: (error) => this.mostrarError(error),
+    });
+  }
+
+  limpiarFormulario(): void {
+    this.seleccionado = null;
+    this.formulario.reset();
+  }
+
+  private mostrarError(error: HttpErrorResponse): void {
+    this.mensajeError = error.error?.error || 'No fue posible completar la operación.';
+    this.detectorCambios.detectChanges();
+  }
+}

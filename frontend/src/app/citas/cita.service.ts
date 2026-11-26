@@ -1,4 +1,5 @@
 import { HttpClient } from '@angular/common/http';
+import { entorno } from '../../environments/entorno';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -42,7 +43,7 @@ export interface CatalogosCita {
   providedIn: 'root',
 })
 export class CitaService {
-  private readonly apiUrl = 'http://localhost:8080/citas';
+  private readonly apiUrl = entorno.urlApi + '/citas';
 
   constructor(private http: HttpClient) {}
 

@@ -23,6 +23,9 @@
           <div class="col-md-6">
             <label class="form-label" for="mascota">Mascota</label>
             <select id="mascota" class="form-select" formControlName="idMascota">
+              <option *ngIf="citaSeleccionada && !mascotasIncluyeActual" [ngValue]="citaSeleccionada.idMascota">
+                {{ citaSeleccionada.mascota }} (asignación anterior)
+              </option>
               <option *ngFor="let mascota of catalogos.mascotas" [ngValue]="mascota.id">
                 {{ mascota.nombre }}
               </option>
@@ -35,6 +38,9 @@
           <div class="col-md-6">
             <label class="form-label" for="servicio">Servicio</label>
             <select id="servicio" class="form-select" formControlName="idServicio">
+              <option *ngIf="citaSeleccionada && !serviciosIncluyeActual" [ngValue]="citaSeleccionada.idServicio">
+                {{ citaSeleccionada.servicio }} (asignación anterior)
+              </option>
               <option *ngFor="let servicio of catalogos.servicios" [ngValue]="servicio.id">
                 {{ servicio.nombre }}
               </option>
@@ -47,6 +53,9 @@
           <div class="col-md-6">
             <label class="form-label" for="veterinario">Veterinario</label>
             <select id="veterinario" class="form-select" formControlName="idVeterinario">
+              <option *ngIf="citaSeleccionada && !veterinariosIncluyeActual" [ngValue]="citaSeleccionada.idVeterinario">
+                {{ citaSeleccionada.veterinario }} (asignación anterior)
+              </option>
               <option *ngFor="let veterinario of catalogos.veterinarios" [ngValue]="veterinario.id">
                 {{ veterinario.nombre }}
               </option>
@@ -87,7 +96,7 @@
             <select id="estado" class="form-select" formControlName="estado">
               <option value="PENDIENTE">Pendiente</option>
               <option value="CONFIRMADA">Confirmada</option>
-              <option value="ATENDIDA">Atendida</option>
+
               <option value="CANCELADA">Cancelada</option>
             </select>
           </div>
@@ -152,7 +161,9 @@
               <td>{{ cita.veterinario }}</td>
               <td>{{ cita.estado }}</td>
               <td class="text-nowrap">
-                <button class="btn btn-sm btn-outline-primary me-2" (click)="editarCita(cita)">
+                <a *ngIf="esAdministrador && (cita.estado === 'PENDIENTE' || cita.estado === 'CONFIRMADA')"
+                  class="btn btn-sm btn-outline-success me-2" routerLink="/atenciones" [queryParams]="{ cita: cita.idCita }">Atender</a>
+                <button *ngIf="cita.estado !== 'ATENDIDA'" class="btn btn-sm btn-outline-primary me-2" (click)="editarCita(cita)">
                   Editar
                 </button>
                 <button class="btn btn-sm btn-outline-danger" (click)="eliminarCita(cita)">

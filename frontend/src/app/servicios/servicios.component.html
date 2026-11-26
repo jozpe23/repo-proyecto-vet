@@ -32,7 +32,7 @@
         <div class="row g-3">
           <div class="col-md-6">
             <label class="form-label" for="nombre">Nombre</label>
-            <input id="nombre" class="form-control" formControlName="nombre" />
+            <input id="nombre" class="form-control" formControlName="nombre" maxlength="255" />
             <div *ngIf="campoInvalido('nombre')" class="text-danger small mt-1">
               <span *ngIf="formularioServicio.get('nombre')?.hasError('required')">
                 El nombre es obligatorio.
@@ -45,7 +45,7 @@
 
           <div class="col-md-6">
             <label class="form-label" for="descripcion">Descripción</label>
-            <input id="descripcion" class="form-control" formControlName="descripcion" />
+            <input id="descripcion" class="form-control" formControlName="descripcion" maxlength="255" />
             <div *ngIf="campoInvalido('descripcion')" class="text-danger small mt-1">
               La descripción es obligatoria.
             </div>
@@ -59,7 +59,7 @@
               class="form-control"
               formControlName="precio"
               min="0"
-              step="0.5"
+              step="0.01"
             />
             <div *ngIf="campoInvalido('precio')" class="text-danger small mt-1">
               <span *ngIf="formularioServicio.get('precio')?.hasError('required')">
@@ -89,6 +89,11 @@
               </span>
             </div>
           </div>
+        </div>
+
+        <div class="form-check mt-3">
+          <input id="activo" type="checkbox" class="form-check-input" formControlName="activo" />
+          <label class="form-check-label" for="activo">Servicio activo</label>
         </div>
 
         <div class="d-flex gap-2 mt-4">
@@ -140,6 +145,7 @@
               <th>Descripción</th>
               <th>Precio</th>
               <th>Duración</th>
+              <th>Estado</th>
               <th>Acciones</th>
             </tr>
           </thead>
@@ -149,6 +155,7 @@
               <td>{{ servicio.descripcion }}</td>
               <td>S/ {{ servicio.precio }}</td>
               <td>{{ servicio.duracion }} min</td>
+              <td>{{ servicio.activo ? 'Activo' : 'Inactivo' }}</td>
               <td class="text-nowrap">
                 <button
                   class="btn btn-sm btn-outline-primary me-2"

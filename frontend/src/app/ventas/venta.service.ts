@@ -1,7 +1,25 @@
 import { HttpClient } from '@angular/common/http';
+import { entorno } from '../../environments/entorno';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Catalogo } from '../citas/cita.service';
+
+export interface LineaVenta {
+  idProducto: number;
+  cantidad: number;
+}
+
+export interface DetalleVenta extends LineaVenta {
+  producto: string;
+  precioUnitario: number;
+}
+
+export interface ProductoVenta {
+  idProducto: number;
+  nombre: string;
+  precio: number;
+  stock: number;
+}
 
 export interface Venta {
   idVenta: number;
@@ -11,23 +29,25 @@ export interface Venta {
   fechaVenta: string;
   total: number;
   estado: 'REGISTRADA' | 'ANULADA';
+  detalles: DetalleVenta[];
 }
 
 export interface DatosVenta {
   idPropietario: number | null;
-  total: number;
-  estado: 'REGISTRADA' | 'ANULADA';
+  detalles?: LineaVenta[];
+  estado?: 'REGISTRADA' | 'ANULADA';
 }
 
 export interface CatalogosVenta {
   propietarios: Catalogo[];
+  productos: ProductoVenta[];
 }
 
 @Injectable({
   providedIn: 'root',
 })
 export class VentaService {
-  private readonly apiUrl = 'http://localhost:8080/ventas';
+  private readonly apiUrl = entorno.urlApi + '/ventas';
 
   constructor(private http: HttpClient) {}
 
@@ -47,7 +67,7 @@ export class VentaService {
     return this.http.put<Venta>(`${this.apiUrl}/${id}`, venta);
   }
 
-  eliminarVenta(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  anularVenta(id: number): Observable<Venta> {
+    return this.actualizarVenta(id, { idPropietario: null, estado: 'ANULADA' });
   }
 }

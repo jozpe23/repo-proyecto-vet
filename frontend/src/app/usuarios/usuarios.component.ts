@@ -218,15 +218,15 @@ export class UsuariosComponent implements OnInit {
   formularioUsuario = new FormGroup({
     nombre: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(2)],
+      validators: [Validators.required, Validators.minLength(2), Validators.maxLength(100), Validators.pattern(/\S/)],
     }),
     apellido: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(2)],
+      validators: [Validators.required, Validators.minLength(2), Validators.maxLength(100), Validators.pattern(/\S/)],
     }),
     correo: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.email],
+      validators: [Validators.required, Validators.email, Validators.maxLength(100), Validators.pattern(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)],
     }),
     password: new FormControl('', {
       nonNullable: true,
@@ -299,6 +299,12 @@ export class UsuariosComponent implements OnInit {
     this.detectorCambios.detectChanges();
 
     const formulario = this.formularioUsuario.getRawValue();
+    if (new TextEncoder().encode(formulario.password).length > 72 || (formulario.password && !formulario.password.trim())) {
+      this.estaGuardando = false;
+      this.mensajeError = 'Ingresa una contraseña válida de hasta 72 bytes.';
+      this.detectorCambios.detectChanges();
+      return;
+    }
     const datosUsuario: DatosUsuario = {
       nombre: formulario.nombre.trim(),
       apellido: formulario.apellido.trim(),

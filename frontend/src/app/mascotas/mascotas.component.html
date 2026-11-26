@@ -1,0 +1,186 @@
+<div class="min-vh-100 bg-light d-flex flex-column">
+  <nav class="navbar bg-navbar-black px-4 py-3 shadow-sm">
+    <div class="container-fluid">
+      <a class="navbar-brand fw-bold text-white" routerLink="/panel">PetaPet</a>
+      <a class="btn btn-outline-light btn-sm" routerLink="/panel">Volver al panel</a>
+    </div>
+  </nav>
+  <main class="container my-4 flex-grow-1">
+    <h1 class="h3 fw-bold mb-4">Gestión de mascotas</h1>
+    <div *ngIf="mensajeError" class="alert alert-danger" role="alert">{{ mensajeError }}</div>
+    <div *ngIf="mensajeExito" class="alert alert-success" role="status">{{ mensajeExito }}</div>
+    <section class="dashboard-card mb-4">
+      <h2 class="h5 fw-bold mb-3">{{ seleccionado ? 'Editar' : 'Registrar' }}</h2>
+      <form [formGroup]="formulario" (ngSubmit)="guardar()">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="nombre">Nombre</label>
+            <input id="nombre" class="form-control" type="text" formControlName="nombre" />
+            <div
+              *ngIf="formulario.controls.nombre.touched && formulario.controls.nombre.invalid"
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="especie">Especie</label>
+            <input id="especie" class="form-control" type="text" formControlName="especie" />
+            <div
+              *ngIf="formulario.controls.especie.touched && formulario.controls.especie.invalid"
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="raza">Raza</label>
+            <input id="raza" class="form-control" type="text" formControlName="raza" />
+            <div
+              *ngIf="formulario.controls.raza.touched && formulario.controls.raza.invalid"
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="sexo">Sexo</label>
+            <select id="sexo" class="form-select" formControlName="sexo">
+              <option [ngValue]="null">Sin seleccionar</option>
+              <option [ngValue]="'MACHO'">Macho</option>
+              <option [ngValue]="'HEMBRA'">Hembra</option>
+            </select>
+            <div
+              *ngIf="formulario.controls.sexo.touched && formulario.controls.sexo.invalid"
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="fechaNacimiento">Fecha de nacimiento</label>
+            <input
+              id="fechaNacimiento"
+              class="form-control"
+              type="date"
+              formControlName="fechaNacimiento"
+            />
+            <div
+              *ngIf="
+                formulario.controls.fechaNacimiento.touched &&
+                formulario.controls.fechaNacimiento.invalid
+              "
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="peso">Peso (kg)</label>
+            <input
+              id="peso"
+              class="form-control"
+              type="number"
+              formControlName="peso"
+              step="0.01"
+            />
+            <div
+              *ngIf="formulario.controls.peso.touched && formulario.controls.peso.invalid"
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="estado">Estado</label>
+            <select id="estado" class="form-select" formControlName="estado">
+              <option [ngValue]="null">Selecciona una opción</option>
+              <option [ngValue]="'ACTIVO'">Activa</option>
+              <option [ngValue]="'INACTIVO'">Inactiva</option>
+            </select>
+            <div
+              *ngIf="formulario.controls.estado.touched && formulario.controls.estado.invalid"
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="idPropietario">Propietario</label>
+            <select id="idPropietario" class="form-select" formControlName="idPropietario">
+              <option [ngValue]="null">Selecciona una opción</option>
+              <option *ngFor="let registro of propietarios" [ngValue]="registro.idPropietario">
+                {{ registro.nombre + ' ' + registro.apellido }}
+              </option>
+            </select>
+            <div
+              *ngIf="
+                formulario.controls.idPropietario.touched &&
+                formulario.controls.idPropietario.invalid
+              "
+              class="text-danger small"
+            >
+              Ingresa un valor válido para este campo.
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary mt-3" [disabled]="estaGuardando">
+          {{ estaGuardando ? 'Guardando...' : 'Guardar' }}
+        </button>
+        <button
+          *ngIf="seleccionado"
+          type="button"
+          class="btn btn-outline-secondary mt-3 ms-2"
+          (click)="limpiarFormulario()"
+        >
+          Cancelar
+        </button>
+      </form>
+    </section>
+    <section class="dashboard-card">
+      <h2 class="h5 fw-bold mb-3">Registros</h2>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Especie</th>
+              <th>Propietario</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let registro of registros">
+              <td>{{ registro.nombre }}</td>
+              <td>{{ registro.especie }}</td>
+              <td>{{ registro.propietario }}</td>
+              <td>{{ registro.estado }}</td>
+              <td class="text-nowrap">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary me-2"
+                  (click)="editar(registro)"
+                  [disabled]="estaGuardando"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="eliminar(registro)"
+                  [disabled]="estaGuardando"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p *ngIf="registros.length === 0" class="text-secondary mb-0">
+        No hay registros para mostrar.
+      </p>
+    </section>
+  </main>
+</div>

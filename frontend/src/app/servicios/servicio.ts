@@ -4,4 +4,5 @@ export interface Servicio {
   descripcion: string;
   precio: number;
   duracion: number;
+  activo: boolean;
 }

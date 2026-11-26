@@ -2,6 +2,7 @@ package com.veterinary.pet.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.veterinary.pet.entity.EstadoVenta;
 
@@ -14,6 +15,15 @@ public class VentaResponseDTO {
     private LocalDateTime fechaVenta;
     private BigDecimal total;
     private EstadoVenta estado;
+    private List<DetalleVentaResponseDTO> detalles;
+
+    public List<DetalleVentaResponseDTO> getDetalles() {
+        return detalles;
+    }
+
+    public void setDetalles(List<DetalleVentaResponseDTO> detalles) {
+        this.detalles = detalles;
+    }
 
     public VentaResponseDTO() {
     }

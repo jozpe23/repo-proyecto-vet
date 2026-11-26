@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../autenticacion/auth.service';
 import { CatalogosCita, Cita, CitaService, DatosCita } from './cita.service';
 
 @Component({
@@ -12,6 +13,7 @@ import { CatalogosCita, Cita, CitaService, DatosCita } from './cita.service';
   templateUrl: './citas.component.html',
 })
 export class CitasComponent implements OnInit {
+  esAdministrador = inject(AuthService).obtenerRol() === 'ADMIN';
   private citaService = inject(CitaService);
   private detectorCambios = inject(ChangeDetectorRef);
 
@@ -41,19 +43,31 @@ export class CitasComponent implements OnInit {
     }),
     motivo: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(3)],
+      validators: [Validators.required, Validators.minLength(3), Validators.maxLength(250), Validators.pattern(/\S/)],
     }),
     estado: new FormControl<'PENDIENTE' | 'CONFIRMADA' | 'ATENDIDA' | 'CANCELADA'>('PENDIENTE', {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    observaciones: new FormControl('', { nonNullable: true }),
+    observaciones: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(500)] }),
   });
   formularioEnviado = false;
   estaCargando = false;
   estaGuardando = false;
   mensajeExito = '';
   mensajeError = '';
+
+  get mascotasIncluyeActual(): boolean {
+    return this.catalogos.mascotas.some((item) => item.id === this.citaSeleccionada?.idMascota);
+  }
+
+  get serviciosIncluyeActual(): boolean {
+    return this.catalogos.servicios.some((item) => item.id === this.citaSeleccionada?.idServicio);
+  }
+
+  get veterinariosIncluyeActual(): boolean {
+    return this.catalogos.veterinarios.some((item) => item.id === this.citaSeleccionada?.idVeterinario);
+  }
 
   ngOnInit(): void {
     this.cargarCatalogos();
