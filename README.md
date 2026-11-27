@@ -1,69 +1,72 @@
-# PetaPet
+# PetaPet — Sistema de Gestión Veterinaria
 
-PetaPet gestiona propietarios, mascotas, citas, atenciones, vacunas, productos, ventas y reportes. El frontend usa Angular y el backend usa Spring Boot, Spring Security, JWT y MySQL 8.
+Aplicación web para gestionar propietarios, mascotas, citas, atenciones médicas, vacunaciones, productos, ventas y reportes. Proyecto académico de Ingeniería de Software.
 
-## Desarrollo local
+## Tecnologías
 
-Usa JDK 21, Node.js 24, npm y MySQL 8. Ejecuta los comandos desde la raíz del repositorio. En MySQL crea un esquema vacío e importa `sql/BaseDatosPET.sql` seleccionando ese esquema. Por ejemplo, con un cliente MySQL disponible en PowerShell:
+| Área | Tecnologías |
+| --- | --- |
+| Backend | Java 21, Spring Boot, Spring Security, JWT |
+| Frontend | Angular, TypeScript, HTML, CSS |
+| Persistencia | Spring Data JPA, Hibernate, MySQL 8 |
 
-```powershell
-mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS veterinaria_db CHARACTER SET utf8mb4"
-mysql -u root -p --default-character-set=utf8mb4 veterinaria_db -e "source sql/BaseDatosPET.sql"
+## Funcionalidades
+
+- Gestión de propietarios, mascotas y servicios veterinarios.
+- Registro de citas, atenciones y vacunaciones.
+- Administración de usuarios, vacunas y productos.
+- Registro y anulación de ventas con control de existencias.
+- Consulta de reportes y acceso a módulos según el rol del usuario.
+
+## Arquitectura
+
+```text
+Angular → Controller → Service → Repository → MySQL
 ```
 
-Spring valida el esquema existente al arrancar, también en desarrollo. Si ya utilizas el esquema anterior, revisa si existe la columna `venta.stock_descontado`. Si falta, aplica una vez `sql/ActualizarVentas.sql` en ese esquema antes de arrancar. La columna se inicializa a falso para las ventas históricas y evita reponer existencias que la versión anterior no descontó.
+El backend expone una API REST organizada por capas, con DTOs, inyección de dependencias, validaciones y persistencia mediante JPA. Angular utiliza HttpClient, routing, guards de autenticación y roles, e interceptor HTTP para adjuntar el token JWT.
 
-Configura `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `JWT_SECRET`. El secreto JWT debe ser una cadena Base64 de al menos 32 bytes aleatorios. Ejemplo para generar el valor en PowerShell 7:
+El esquema relacional se encuentra en [sql/BaseDatosPET.sql](sql/BaseDatosPET.sql).
+
+## Seguridad y reglas de negocio
+
+- Autenticación con Spring Security y JWT; contraseñas almacenadas mediante hash BCrypt.
+- El rol ADMIN administra usuarios, reportes, atenciones, vacunas, vacunaciones y productos. ADMIN y USER pueden acceder a propietarios, mascotas, servicios, citas y ventas.
+- Las citas atendidas conservan sus datos históricos.
+- El registro de ventas valida existencias y calcula importes en el backend. Las transacciones permiten actualizar el stock al registrar una venta y reponerlo una sola vez al anularla, cuando corresponde.
+
+## Ejecución local
+
+Requisitos: JDK 21, Node.js 24 con npm y MySQL 8.
+
+1. Crear un esquema vacío llamado `veterinaria_db` e importar [BaseDatosPET.sql](sql/BaseDatosPET.sql). El backend valida el esquema al iniciar.
+2. Configurar las variables de entorno `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `JWT_SECRET`. La clave JWT debe ser Base64 y contener al menos 32 bytes aleatorios. Ejemplo para PowerShell 7:
 
 ```powershell
 $env:JWT_SECRET = [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-```
-
-Con las variables configuradas en la sesión, ejecuta Spring en modo desarrollo:
-
-```powershell
 $env:SPRING_PROFILES_ACTIVE = 'dev'
-Set-Location backend
+cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
-El perfil `dev` crea cuentas de demostración si no existen. El correo de administrador es `admin@petapet.test` y el de recepcionista es `user@petapet.test`. Puedes configurar sus contraseñas de desarrollo con `VET_ADMIN_PASSWORD` y `VET_USER_PASSWORD`. Los valores locales de prueba están en `UsuariosPruebaConfig`. Si quieres cargar mascotas, productos, citas y ventas de ejemplo, ejecuta `sql/DatosDemostracion.sql` con el esquema seleccionado después del primer arranque en modo `dev`.
+En Linux/macOS, configurar las variables de entorno y ejecutar `./mvnw spring-boot:run` desde `backend`.
 
-En otra terminal:
+El perfil dev crea las cuentas locales `admin@petapet.test` y `user@petapet.test`. Configurar sus contraseñas con `VET_ADMIN_PASSWORD` y `VET_USER_PASSWORD` antes del primer arranque. Después, cargar los datos ficticios mediante [DatosDemostracion.sql](sql/DatosDemostracion.sql).
 
-```powershell
-Set-Location frontend
+3. Desde la raíz, en otra terminal:
+
+```bash
+cd frontend
 npm ci
 npm start
 ```
 
-Abre `http://localhost:4200`. En desarrollo Angular usa `http://localhost:8080` como API.
+Frontend: http://localhost:4200. Backend: http://localhost:8080.
 
-## Producción
+Si se utiliza una versión anterior de la base de datos sin la columna `venta.stock_descontado`, aplicar una sola vez [ActualizarVentas.sql](sql/ActualizarVentas.sql).
 
-1. Prepara un esquema MySQL 8 con `sql/BaseDatosPET.sql` o actualiza un esquema existente según la instrucción anterior. Crea un usuario MySQL de aplicación con permisos de lectura y escritura sobre el esquema. Usa una conexión TLS verificada si MySQL está en otro servidor.
-2. Compila con `npm ci` y `npm run build` en el frontend, y con `./mvnw clean package` en Linux o `.\mvnw.cmd clean package` en Windows para el backend.
-3. Ejecuta el JAR de `backend/target` con `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y un `JWT_SECRET` propio del entorno. Spring valida el esquema de producción.
-4. Para el primer arranque de un esquema nuevo, configura `VET_ADMIN_EMAIL` y `VET_ADMIN_PASSWORD`. La contraseña debe tener al menos 12 caracteres y ocupar hasta 72 bytes. Al confirmar el acceso del administrador, retira ambas variables del entorno del servicio. El administrador puede crear el resto de las cuentas desde Angular.
-5. Publica `frontend/dist/frontend/browser` en el servidor web con HTTPS. Sirve `index.html` al recargar rutas de Angular y reenvía `/api/` a Spring eliminando ese prefijo. Ejemplo de ubicaciones para un servidor Nginx con HTTPS ya configurado y Spring en el puerto 8080 del mismo host:
+## Configuración de despliegue
 
-```nginx
-location /api/ {
-    proxy_pass http://127.0.0.1:8080/;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-}
+Compilar el backend con Maven y el frontend con `npm run build`. Utilizar el perfil prod, una clave JWT propia y variables de conexión exclusivas del entorno. Para el primer arranque de una base nueva, configurar `VET_ADMIN_EMAIL` y `VET_ADMIN_PASSWORD`, y retirar ambas variables tras comprobar el acceso.
 
-location / {
-    try_files $uri $uri/ /index.html;
-}
-```
-
-Si publicas la API en otro origen, configura su URL en `frontend/src/environments/entorno.ts` antes de compilar y especifica el origen público del frontend en `CORS_ORIGINS`. Se pueden separar varios orígenes con coma.
-
-## Permisos
-
-- `ADMIN` accede a usuarios, reportes, atenciones médicas, vacunas, vacunaciones y mantenimiento de productos.
-- `ADMIN` y `USER` acceden a propietarios, mascotas, servicios, citas y ventas. Los productos disponibles para vender se consultan desde el catálogo de ventas.
-
-Para verificar la instalación, inicia sesión con ambos roles. Registra un propietario y su mascota, agenda y atiende una cita, registra una vacunación y comprueba que una venta descuente existencias y que su anulación las reponga una sola vez.
+Servir `frontend/dist/frontend/browser` mediante HTTPS, con fallback a `index.html` para las rutas Angular. Redirigir `/api/` al backend eliminando ese prefijo. Si la API tiene otro origen, ajustar la URL en `frontend/src/environments/entorno.ts` y los orígenes autorizados mediante `CORS_ORIGINS`.
