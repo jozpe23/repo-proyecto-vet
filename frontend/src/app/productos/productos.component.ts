@@ -23,29 +23,19 @@ export class ProductosComponent implements OnInit {
   formulario = new FormGroup({
     codigo: new FormControl<string>('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(30)],
+      validators: [Validators.required],
     }),
     nombre: new FormControl<string>('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(120)],
+      validators: [Validators.required],
     }),
-    descripcion: new FormControl<string | null>(null, { validators: [Validators.maxLength(300)] }),
-    categoria: new FormControl<string | null>(null, { validators: [Validators.maxLength(80)] }),
+    descripcion: new FormControl<string | null>(null),
+    categoria: new FormControl<string | null>(null),
     precio: new FormControl<number | null>(null, {
-      validators: [
-        Validators.required,
-        Validators.min(0),
-        Validators.max(99999999.99),
-        Validators.pattern(/^\d+(\.\d{1,2})?$/),
-      ],
+      validators: [Validators.required, Validators.min(0)],
     }),
     stock: new FormControl<number | null>(null, {
-      validators: [
-        Validators.required,
-        Validators.min(0),
-        Validators.max(2147483647),
-        Validators.pattern(/^\d+$/),
-      ],
+      validators: [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)],
     }),
     activo: new FormControl<boolean>(true, {
       nonNullable: true,

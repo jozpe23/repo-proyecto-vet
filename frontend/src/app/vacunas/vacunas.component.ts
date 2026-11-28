@@ -23,9 +23,9 @@ export class VacunasComponent implements OnInit {
   formulario = new FormGroup({
     nombre: new FormControl<string>('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(120)],
+      validators: [Validators.required],
     }),
-    descripcion: new FormControl<string | null>(null, { validators: [Validators.maxLength(300)] }),
+    descripcion: new FormControl<string | null>(null),
   });
 
   ngOnInit(): void {

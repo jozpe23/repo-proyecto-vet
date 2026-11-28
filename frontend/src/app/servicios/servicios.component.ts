@@ -21,19 +21,19 @@ export class ServiciosComponent implements OnInit {
   formularioServicio = new FormGroup({
     nombre: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(2), Validators.maxLength(255), Validators.pattern(/\S/)],
+      validators: [Validators.required],
     }),
     descripcion: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(255), Validators.pattern(/\S/)],
+      validators: [Validators.required],
     }),
     precio: new FormControl(0, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(0), Validators.max(99999999.99), Validators.pattern(/^\d+(\.\d{1,2})?$/)],
+      validators: [Validators.required, Validators.min(0)],
     }),
     duracion: new FormControl(30, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(1), Validators.max(2147483647), Validators.pattern(/^\d+$/)],
+      validators: [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)],
     }),
     activo: new FormControl(true, { nonNullable: true }),
   });
@@ -164,8 +164,7 @@ export class ServiciosComponent implements OnInit {
   }
 
   private mostrarError(error: HttpErrorResponse, mensajePredeterminado: string): void {
-    const respuesta = error.error as { error?: string; detail?: string } | null;
-    this.mensajeError = respuesta?.detail || respuesta?.error || mensajePredeterminado;
+    this.mensajeError = error.error?.error || mensajePredeterminado;
     this.detectorCambios.detectChanges();
   }
 }

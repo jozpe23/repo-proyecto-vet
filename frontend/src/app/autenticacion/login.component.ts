@@ -87,9 +87,6 @@ import { AuthService } from './auth.service';
                     <span *ngIf="formularioLogin.get('password')?.hasError('required')">
                       La contraseña es obligatoria.
                     </span>
-                    <span *ngIf="formularioLogin.get('password')?.hasError('minlength')">
-                      La contraseña debe tener al menos 6 caracteres.
-                    </span>
                   </div>
                 </div>
 
@@ -146,7 +143,7 @@ export class LoginComponent implements OnInit {
     }),
     password: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(6)],
+      validators: [Validators.required],
     }),
   });
   formularioEnviado = false;
@@ -190,15 +187,7 @@ export class LoginComponent implements OnInit {
       },
       error: (error: HttpErrorResponse) => {
         this.cargando = false;
-        if (error.status === 401) {
-          this.errorMensaje = 'Credenciales no válidas. Revisa el correo y contraseña.';
-        } else if (error.status === 0) {
-          this.errorMensaje =
-            'No fue posible conectar con el servidor. Intenta nuevamente.';
-        } else {
-          const respuesta = error.error as { error?: string } | null;
-          this.errorMensaje = respuesta?.error || 'No fue posible iniciar sesión en este momento.';
-        }
+        this.errorMensaje = error.error?.error || 'No fue posible iniciar sesión.';
         this.cdr.detectChanges();
       },
     });

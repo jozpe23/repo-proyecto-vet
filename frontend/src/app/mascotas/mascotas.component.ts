@@ -26,21 +26,17 @@ export class MascotasComponent implements OnInit {
   formulario = new FormGroup({
     nombre: new FormControl<string>('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)],
+      validators: [Validators.required],
     }),
     especie: new FormControl<string>('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(50)],
+      validators: [Validators.required],
     }),
-    raza: new FormControl<string | null>(null, { validators: [Validators.maxLength(100)] }),
-    sexo: new FormControl<'MACHO' | 'HEMBRA' | null>(null, { validators: [] }),
-    fechaNacimiento: new FormControl<string | null>(null, { validators: [] }),
+    raza: new FormControl<string | null>(null),
+    sexo: new FormControl<'MACHO' | 'HEMBRA' | null>(null),
+    fechaNacimiento: new FormControl<string | null>(null),
     peso: new FormControl<number | null>(null, {
-      validators: [
-        Validators.min(0.01),
-        Validators.max(9999.99),
-        Validators.pattern(/^\d+(\.\d{1,2})?$/),
-      ],
+      validators: [Validators.min(0.01)],
     }),
     estado: new FormControl<'ACTIVO' | 'INACTIVO'>('ACTIVO', {
       nonNullable: true,

@@ -40,11 +40,9 @@ export class VacunacionesComponent implements OnInit {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    proximaDosis: new FormControl<string | null>(null, { validators: [] }),
-    lote: new FormControl<string | null>(null, { validators: [Validators.maxLength(100)] }),
-    observaciones: new FormControl<string | null>(null, {
-      validators: [Validators.maxLength(500)],
-    }),
+    proximaDosis: new FormControl<string | null>(null),
+    lote: new FormControl<string | null>(null),
+    observaciones: new FormControl<string | null>(null),
   });
 
   ngOnInit(): void {
@@ -83,15 +81,9 @@ export class VacunacionesComponent implements OnInit {
       this.mensajeError = 'Revisa los campos del formulario.';
       return;
     }
-    const { fechaAplicacion, proximaDosis } = this.formulario.getRawValue();
-    if (proximaDosis && proximaDosis < fechaAplicacion) {
-      this.mensajeError = 'La próxima dosis no puede ser anterior a la aplicación.';
-      return;
-    }
     this.estaGuardando = true;
     const datos: DatosVacunacion = this.formulario.getRawValue();
-    const solicitud = this.servicio.registrar(datos);
-    solicitud.subscribe({
+    this.servicio.registrar(datos).subscribe({
       next: () => {
         this.estaGuardando = false;
         this.mensajeExito = 'Registro guardado correctamente.';

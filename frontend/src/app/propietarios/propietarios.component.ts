@@ -23,21 +23,21 @@ export class PropietariosComponent implements OnInit {
   formulario = new FormGroup({
     nombre: new FormControl<string>('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)],
+      validators: [Validators.required],
     }),
     apellido: new FormControl<string>('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)],
+      validators: [Validators.required],
     }),
-    documento: new FormControl<string | null>(null, { validators: [Validators.maxLength(20)] }),
+    documento: new FormControl<string | null>(null),
     telefono: new FormControl<string>('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(20)],
+      validators: [Validators.required],
     }),
     correo: new FormControl<string | null>(null, {
       validators: [Validators.maxLength(100), Validators.email],
     }),
-    direccion: new FormControl<string | null>(null, { validators: [Validators.maxLength(200)] }),
+    direccion: new FormControl<string | null>(null),
   });
 
   ngOnInit(): void {

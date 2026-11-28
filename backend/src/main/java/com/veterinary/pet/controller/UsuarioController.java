@@ -2,11 +2,13 @@ package com.veterinary.pet.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,67 +45,39 @@ public class UsuarioController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> obtenerPorId(@PathVariable Long id) {
-        try {
-            UsuarioResponseDTO usuario = usuarioService.obtenerPorId(id);
-            return ResponseEntity.ok(usuario);
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", ex.getMessage()));
-        }
+    public ResponseEntity<UsuarioResponseDTO> obtenerPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(usuarioService.obtenerPorId(id));
     }
 
     @PostMapping
-    public ResponseEntity<?> registrar(@RequestBody UsuarioRequestDTO request) {
-        try {
-            UsuarioResponseDTO nuevoUsuario = usuarioService.registrarUsuario(request);
-            return ResponseEntity.status(HttpStatus.CREATED).body(nuevoUsuario);
-        } catch (IllegalArgumentException ex) {
-            HttpStatus status = ex.getMessage().contains("ya se encuentra registrado")
-                    ? HttpStatus.CONFLICT
-                    : HttpStatus.BAD_REQUEST;
-
-            return ResponseEntity.status(status).body(Map.of("error", ex.getMessage()));
-        } catch (Exception ex) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Error interno al procesar el registro"));
-        }
+    public ResponseEntity<UsuarioResponseDTO> registrar(@RequestBody UsuarioRequestDTO datos) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.registrarUsuario(datos));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody UsuarioRequestDTO request) {
-        try {
-            UsuarioResponseDTO usuarioActualizado = usuarioService.actualizarUsuario(id, request);
-            return ResponseEntity.ok(usuarioActualizado);
-        } catch (IllegalArgumentException ex) {
-            HttpStatus status = HttpStatus.BAD_REQUEST;
-            if (ex.getMessage().contains("no encontrado")) {
-                status = HttpStatus.NOT_FOUND;
-            } else if (ex.getMessage().contains("ya está en uso")) {
-                status = HttpStatus.CONFLICT;
-            }
-
-            return ResponseEntity.status(status).body(Map.of("error", ex.getMessage()));
-        } catch (Exception ex) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Error interno al actualizar usuario"));
-        }
+    public ResponseEntity<UsuarioResponseDTO> actualizar(@PathVariable Long id, @RequestBody UsuarioRequestDTO datos) {
+        return ResponseEntity.ok(usuarioService.actualizarUsuario(id, datos));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> eliminar(@PathVariable Long id) {
-        try {
-            usuarioService.eliminarUsuario(id);
-            return ResponseEntity.noContent().build();
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", ex.getMessage()));
-        } catch (DataIntegrityViolationException ex) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("error", "No se puede eliminar el usuario porque tiene registros asociados en el sistema (citas, ventas o atenciones)."));
-        } catch (Exception ex) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Error interno al eliminar usuario"));
-        }
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        usuarioService.eliminarUsuario(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> datoInvalido(IllegalArgumentException error) {
+        return ResponseEntity.badRequest().body(Map.of("error", error.getMessage()));
+    }
+
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<Map<String, String>> noEncontrado(NoSuchElementException error) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", error.getMessage()));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> conflicto() {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "El correo ya existe o el usuario tiene registros asociados"));
     }
 }

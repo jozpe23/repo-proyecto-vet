@@ -28,13 +28,14 @@ export class VentasComponent implements OnInit {
   }
 
   get totalEstimado(): number {
-    return this.detalles.controls.reduce((total, control) => {
-      const linea = control.getRawValue();
-      const producto = this.catalogos.productos.find(
-        (item) => item.idProducto === linea.idProducto,
-      );
-      return total + (producto?.precio ?? 0) * (linea.cantidad ?? 0);
-    }, 0);
+    let total = 0;
+    for (const linea of this.detalles.getRawValue()) {
+      const producto = this.catalogos.productos.find((item) => item.idProducto === linea.idProducto);
+      if (producto && linea.cantidad !== null) {
+        total += producto.precio * linea.cantidad;
+      }
+    }
+    return total;
   }
 
   agregarLinea(): void {
@@ -53,7 +54,7 @@ export class VentasComponent implements OnInit {
       cantidad: new FormControl<number | null>(1, [
         Validators.required,
         Validators.min(1),
-        Validators.max(2147483647),
+
         Validators.pattern(/^\d+$/),
       ]),
     });
@@ -106,23 +107,15 @@ export class VentasComponent implements OnInit {
     };
     if (!this.ventaSeleccionada) {
       const lineas: LineaVenta[] = [];
-      this.detalles.markAllAsTouched();
       if (this.detalles.invalid) {
+        this.detalles.markAllAsTouched();
         this.mensajeError = 'Selecciona productos y cantidades válidas.';
         return;
       }
-      for (const control of this.detalles.controls) {
-        const { idProducto, cantidad } = control.getRawValue();
-        const producto = this.catalogos.productos.find((item) => item.idProducto === idProducto);
-        if (!producto || cantidad === null || cantidad > producto.stock) {
-          this.mensajeError = 'Revisa el stock disponible y las cantidades.';
-          return;
+      for (const linea of this.detalles.getRawValue()) {
+        if (linea.idProducto !== null && linea.cantidad !== null) {
+          lineas.push({ idProducto: linea.idProducto, cantidad: linea.cantidad });
         }
-        if (lineas.some((linea) => linea.idProducto === producto.idProducto)) {
-          this.mensajeError = 'Agrega cada producto una sola vez.';
-          return;
-        }
-        lineas.push({ idProducto: producto.idProducto, cantidad });
       }
       datosVenta.detalles = lineas;
     }
@@ -193,8 +186,7 @@ export class VentasComponent implements OnInit {
   }
 
   private mostrarError(error: HttpErrorResponse, mensajePredeterminado: string): void {
-    const respuesta = error.error as { error?: string; detail?: string } | null;
-    this.mensajeError = respuesta?.detail || respuesta?.error || mensajePredeterminado;
+    this.mensajeError = error.error?.error || mensajePredeterminado;
     this.detectorCambios.detectChanges();
   }
 }

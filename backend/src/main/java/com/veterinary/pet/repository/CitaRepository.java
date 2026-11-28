@@ -3,13 +3,16 @@ package com.veterinary.pet.repository;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 import com.veterinary.pet.entity.Cita;
+import com.veterinary.pet.entity.EstadoCita;
 
 public interface CitaRepository extends JpaRepository<Cita, Long> {
     List<Cita> findAllByOrderByFechaHoraAsc();
 
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    @org.springframework.data.jpa.repository.Query("SELECT c FROM Cita c WHERE c.idCita = :id")
-    java.util.Optional<Cita> buscarParaAtender(@org.springframework.data.repository.query.Param("id") Long id);
+    @Modifying
+    @Query("UPDATE Cita c SET c.estado = :estado WHERE c.idCita = :id AND c.estado NOT IN :estados")
+    int cambiarEstado(Long id, EstadoCita estado, List<EstadoCita> estados);
 }

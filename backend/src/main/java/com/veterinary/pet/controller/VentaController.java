@@ -2,6 +2,7 @@ package com.veterinary.pet.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -35,33 +36,31 @@ public class VentaController {
     }
 
     @PostMapping
-    public ResponseEntity<?> registrar(@RequestBody VentaRequestDTO request,
-            Authentication authentication) {
-        try {
-            VentaResponseDTO venta = ventaService.registrarVenta(request, authentication.getName());
-            return ResponseEntity.status(HttpStatus.CREATED).body(venta);
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
-        }
+    public ResponseEntity<VentaResponseDTO> registrar(@RequestBody VentaRequestDTO datos,
+            Authentication autenticacion) {
+        VentaResponseDTO venta = ventaService.registrarVenta(datos, autenticacion.getName());
+        return ResponseEntity.status(HttpStatus.CREATED).body(venta);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> actualizar(@PathVariable Long id,
-            @RequestBody VentaRequestDTO request) {
-        try {
-            return ResponseEntity.ok(ventaService.actualizarVenta(id, request));
-        } catch (IllegalArgumentException ex) {
-            HttpStatus status = ex.getMessage().contains("no encontrada")
-                    ? HttpStatus.NOT_FOUND
-                    : HttpStatus.BAD_REQUEST;
-            return ResponseEntity.status(status).body(Map.of("error", ex.getMessage()));
-        }
+    public ResponseEntity<VentaResponseDTO> actualizar(@PathVariable Long id, @RequestBody VentaRequestDTO datos) {
+        return ResponseEntity.ok(ventaService.actualizarVenta(id, datos));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> eliminar(@PathVariable Long id) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("error", "Las ventas se conservan en el historial. Usa la opción Anular"));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> datosInvalidos(IllegalArgumentException error) {
+        return ResponseEntity.badRequest().body(Map.of("error", error.getMessage()));
+    }
+
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<Map<String, String>> noEncontrada(NoSuchElementException error) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", error.getMessage()));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

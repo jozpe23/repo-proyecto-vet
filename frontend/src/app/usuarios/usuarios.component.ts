@@ -49,10 +49,7 @@ import { DatosUsuario, Rol, Usuario, UsuarioService } from './usuario.service';
                   <span *ngIf="formularioUsuario.get('nombre')?.hasError('required')">
                     El nombre es obligatorio.
                   </span>
-                  <span *ngIf="formularioUsuario.get('nombre')?.hasError('minlength')">
-                    El nombre debe tener al menos 2 caracteres.
-                  </span>
-                </div>
+                  </div>
               </div>
 
               <div class="col-md-6">
@@ -62,10 +59,7 @@ import { DatosUsuario, Rol, Usuario, UsuarioService } from './usuario.service';
                   <span *ngIf="formularioUsuario.get('apellido')?.hasError('required')">
                     El apellido es obligatorio.
                   </span>
-                  <span *ngIf="formularioUsuario.get('apellido')?.hasError('minlength')">
-                    El apellido debe tener al menos 2 caracteres.
-                  </span>
-                </div>
+                  </div>
               </div>
 
               <div class="col-md-6">
@@ -95,10 +89,7 @@ import { DatosUsuario, Rol, Usuario, UsuarioService } from './usuario.service';
                   <span *ngIf="formularioUsuario.get('password')?.hasError('required')">
                     La contraseña es obligatoria.
                   </span>
-                  <span *ngIf="formularioUsuario.get('password')?.hasError('minlength')">
-                    La contraseña debe tener al menos 6 caracteres.
-                  </span>
-                </div>
+                  </div>
               </div>
 
               <div class="col-md-6">
@@ -218,19 +209,19 @@ export class UsuariosComponent implements OnInit {
   formularioUsuario = new FormGroup({
     nombre: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(2), Validators.maxLength(100), Validators.pattern(/\S/)],
+      validators: [Validators.required],
     }),
     apellido: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(2), Validators.maxLength(100), Validators.pattern(/\S/)],
+      validators: [Validators.required],
     }),
     correo: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.email, Validators.maxLength(100), Validators.pattern(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)],
+      validators: [Validators.required, Validators.email],
     }),
     password: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(6)],
+      validators: [Validators.required],
     }),
     estado: new FormControl<'ACTIVO' | 'INACTIVO'>('ACTIVO', {
       nonNullable: true,
@@ -299,12 +290,6 @@ export class UsuariosComponent implements OnInit {
     this.detectorCambios.detectChanges();
 
     const formulario = this.formularioUsuario.getRawValue();
-    if (new TextEncoder().encode(formulario.password).length > 72 || (formulario.password && !formulario.password.trim())) {
-      this.estaGuardando = false;
-      this.mensajeError = 'Ingresa una contraseña válida de hasta 72 bytes.';
-      this.detectorCambios.detectChanges();
-      return;
-    }
     const datosUsuario: DatosUsuario = {
       nombre: formulario.nombre.trim(),
       apellido: formulario.apellido.trim(),
@@ -390,10 +375,7 @@ export class UsuariosComponent implements OnInit {
 
   private actualizarValidadoresPassword(): void {
     const campoPassword = this.formularioUsuario.controls.password;
-    const validadores = this.usuarioSeleccionado
-      ? [Validators.minLength(6)]
-      : [Validators.required, Validators.minLength(6)];
-    campoPassword.setValidators(validadores);
+    campoPassword.setValidators(this.usuarioSeleccionado ? [] : [Validators.required]);
     campoPassword.updateValueAndValidity();
   }
 
@@ -404,8 +386,7 @@ export class UsuariosComponent implements OnInit {
   }
 
   private mostrarError(error: HttpErrorResponse, mensajePredeterminado: string): void {
-    const respuesta = error.error as { error?: string; detail?: string } | null;
-    this.mensajeError = respuesta?.detail || respuesta?.error || mensajePredeterminado;
+    this.mensajeError = error.error?.error || mensajePredeterminado;
     this.detectorCambios.detectChanges();
   }
 }

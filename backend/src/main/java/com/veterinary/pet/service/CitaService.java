@@ -1,8 +1,10 @@
 package com.veterinary.pet.service;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.veterinary.pet.dto.CatalogoDTO;
 import com.veterinary.pet.dto.CitaCatalogosDTO;
@@ -10,6 +12,8 @@ import com.veterinary.pet.dto.CitaRequestDTO;
 import com.veterinary.pet.dto.CitaResponseDTO;
 import com.veterinary.pet.entity.Cita;
 import com.veterinary.pet.entity.EstadoCita;
+import com.veterinary.pet.entity.EstadoMascota;
+import com.veterinary.pet.entity.EstadoUsuario;
 import com.veterinary.pet.entity.Mascota;
 import com.veterinary.pet.entity.Servicio;
 import com.veterinary.pet.entity.Usuario;
@@ -40,38 +44,42 @@ public class CitaService {
                 .toList();
     }
 
-    public CitaResponseDTO registrarCita(CitaRequestDTO request, String correoUsuario) {
-        validarRequest(request);
+    public CitaResponseDTO registrarCita(CitaRequestDTO datos, String correoUsuario) {
+        validarDatos(datos);
 
         Cita cita = new Cita();
-        asignarDatos(cita, request);
+        asignarDatos(cita, datos);
+        cita.setEstado(datos.getEstado() == null ? EstadoCita.PENDIENTE : datos.getEstado());
         cita.setUsuarioRegistro(buscarUsuarioPorCorreo(correoUsuario));
 
         return convertirARespuesta(citaRepository.save(cita));
     }
 
-    @org.springframework.transaction.annotation.Transactional
-    public CitaResponseDTO actualizarCita(Long id, CitaRequestDTO request) {
-        validarRequest(request);
+    @Transactional
+    public CitaResponseDTO actualizarCita(Long id, CitaRequestDTO datos) {
+        validarDatos(datos);
 
-        Cita cita = citaRepository.buscarParaAtender(id)
-                .orElseThrow(() -> new IllegalArgumentException("Cita no encontrada"));
+        EstadoCita estado = datos.getEstado() == null ? EstadoCita.PENDIENTE : datos.getEstado();
+        citaRepository.cambiarEstado(id, estado, List.of(EstadoCita.ATENDIDA));
+        Cita cita = buscarCita(id);
         if (cita.getEstado() == EstadoCita.ATENDIDA) {
             throw new IllegalArgumentException("Una cita atendida conserva sus datos históricos");
         }
-        asignarDatos(cita, request);
+        asignarDatos(cita, datos);
         return convertirARespuesta(citaRepository.save(cita));
     }
 
     public void eliminarCita(Long id) {
-        Cita cita = citaRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Cita no encontrada"));
-        citaRepository.delete(cita);
+        citaRepository.delete(buscarCita(id));
+    }
+
+    private Cita buscarCita(Long id) {
+        return citaRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Cita no encontrada"));
     }
 
     public CitaCatalogosDTO obtenerCatalogos() {
         List<CatalogoDTO> mascotas = mascotaRepository.findAll().stream()
-                .filter(m -> m.getEstado() == com.veterinary.pet.entity.EstadoMascota.ACTIVO)
+                .filter(m -> m.getEstado() == EstadoMascota.ACTIVO)
                 .map(m -> new CatalogoDTO(
                         m.getIdMascota(),
                         m.getNombre() + " - " + m.getPropietario().getNombre()
@@ -84,7 +92,7 @@ public class CitaService {
                 .toList();
 
         List<CatalogoDTO> veterinarios = usuarioRepository.findAll().stream()
-                .filter(u -> u.getEstado() == com.veterinary.pet.entity.EstadoUsuario.ACTIVO
+                .filter(u -> u.getEstado() == EstadoUsuario.ACTIVO
                         && u.getRol() != null && "ADMIN".equals(u.getRol().getNombre()))
                 .map(u -> new CatalogoDTO(
                         u.getIdUsuario(),
@@ -94,56 +102,36 @@ public class CitaService {
         return new CitaCatalogosDTO(mascotas, servicios, veterinarios);
     }
 
-    private void asignarDatos(Cita cita, CitaRequestDTO request) {
-        Mascota mascota = mascotaRepository.findById(request.getIdMascota())
+    private void asignarDatos(Cita cita, CitaRequestDTO datos) {
+        Mascota mascota = mascotaRepository.findById(datos.getIdMascota())
                 .orElseThrow(() -> new IllegalArgumentException("La mascota no existe"));
 
-        Servicio servicio = servicioRepository.findById(request.getIdServicio())
+        Servicio servicio = servicioRepository.findById(datos.getIdServicio())
                 .orElseThrow(() -> new IllegalArgumentException("El servicio no existe"));
 
-        Usuario veterinario = usuarioRepository.findById(request.getIdVeterinario())
+        Usuario veterinario = usuarioRepository.findById(datos.getIdVeterinario())
                 .orElseThrow(() -> new IllegalArgumentException("El veterinario no existe"));
 
         if (veterinario.getRol() == null || !"ADMIN".equals(veterinario.getRol().getNombre())) {
             throw new IllegalArgumentException("El usuario seleccionado no es veterinario");
         }
 
-        if (mascota.getEstado() != com.veterinary.pet.entity.EstadoMascota.ACTIVO
-                && (cita.getMascota() == null || !mascota.getIdMascota().equals(cita.getMascota().getIdMascota()))) {
-            throw new IllegalArgumentException("La mascota no está activa");
-        }
-        if (!servicio.isActivo()
-                && (cita.getServicio() == null || !servicio.getIdServicio().equals(cita.getServicio().getIdServicio()))) {
-            throw new IllegalArgumentException("El servicio no está activo");
-        }
-        if (veterinario.getEstado() != com.veterinary.pet.entity.EstadoUsuario.ACTIVO
-                && (cita.getVeterinario() == null || !veterinario.getIdUsuario().equals(cita.getVeterinario().getIdUsuario()))) {
-            throw new IllegalArgumentException("El veterinario no está activo");
-        }
-
         cita.setMascota(mascota);
         cita.setServicio(servicio);
         cita.setVeterinario(veterinario);
-        cita.setFechaHora(request.getFechaHora());
-        cita.setMotivo(request.getMotivo().trim());
-        cita.setEstado(request.getEstado() != null ? request.getEstado() : EstadoCita.PENDIENTE);
-        cita.setObservaciones(request.getObservaciones());
+        cita.setFechaHora(datos.getFechaHora());
+        cita.setMotivo(datos.getMotivo().trim());
+        cita.setObservaciones(datos.getObservaciones());
     }
 
-    private void validarRequest(CitaRequestDTO request) {
-        if (request.getEstado() == EstadoCita.ATENDIDA) {
+    private void validarDatos(CitaRequestDTO datos) {
+        if (datos.getEstado() == EstadoCita.ATENDIDA) {
             throw new IllegalArgumentException("Registra una atención para cerrar la cita");
         }
-        if (request.getIdMascota() == null || request.getIdServicio() == null
-                || request.getIdVeterinario() == null || request.getFechaHora() == null) {
-            throw new IllegalArgumentException("Mascota, servicio, veterinario y fecha son obligatorios");
-        }
-        if (request.getMotivo() == null || request.getMotivo().isBlank()) {
-            throw new IllegalArgumentException("El motivo es obligatorio");
-        }
-        if (request.getMotivo().trim().length() < 3 || request.getMotivo().length() > 250
-                || (request.getObservaciones() != null && request.getObservaciones().length() > 500)) {
-            throw new IllegalArgumentException("Revisa la longitud del motivo y las observaciones");
+        if (datos.getIdMascota() == null || datos.getIdServicio() == null
+                || datos.getIdVeterinario() == null || datos.getFechaHora() == null
+                || datos.getMotivo() == null || datos.getMotivo().isBlank()) {
+            throw new IllegalArgumentException("Completa la mascota, servicio, veterinario, fecha y motivo");
         }
     }
 

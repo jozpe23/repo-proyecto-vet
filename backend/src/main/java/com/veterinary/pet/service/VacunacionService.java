@@ -1,9 +1,8 @@
 package com.veterinary.pet.service;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.NoSuchElementException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import com.veterinary.pet.dto.VacunacionRequestDTO;
 import com.veterinary.pet.dto.VacunacionResponseDTO;
 import com.veterinary.pet.entity.*;
@@ -27,40 +26,19 @@ public class VacunacionService {
     }
 
     public List<VacunacionResponseDTO> listar() {
-        return vacunacionRepository.findAllByOrderByFechaAplicacionDesc().stream().map(this::convertirARespuesta).toList();
+        return vacunacionRepository.findAllByOrderByFechaAplicacionDesc().stream().map(this::convertirARespuesta)
+                .toList();
     }
 
-    @Transactional
     public VacunacionResponseDTO registrar(VacunacionRequestDTO datos, String correo) {
+        if (datos.idMascota() == null || datos.idVacuna() == null || datos.fechaAplicacion() == null) {
+            throw new IllegalArgumentException("Selecciona la mascota, la vacuna y la fecha de aplicación");
+        }
+        if (datos.fechaAplicacion().isAfter(LocalDate.now())
+                || datos.proximaDosis() != null && datos.proximaDosis().isBefore(datos.fechaAplicacion())) {
+            throw new IllegalArgumentException("Revisa la fecha de aplicación y la próxima dosis");
+        }
         Vacunacion vacunacion = new Vacunacion();
-        asignarDatos(vacunacion, datos);
-        vacunacion.setVeterinario(usuarioRepository.findByCorreo(correo)
-                .orElseThrow(() -> new IllegalArgumentException("Veterinario no disponible")));
-        return convertirARespuesta(vacunacionRepository.save(vacunacion));
-    }
-
-    private void asignarDatos(Vacunacion vacunacion, VacunacionRequestDTO datos) {
-        if (datos.idMascota() == null) {
-            throw new IllegalArgumentException("Mascota es obligatorio");
-        }
-        if (datos.idVacuna() == null) {
-            throw new IllegalArgumentException("Vacuna es obligatorio");
-        }
-        if (datos.fechaAplicacion() == null) {
-            throw new IllegalArgumentException("Fecha de aplicación es obligatorio");
-        }
-        if (datos.lote() != null && datos.lote().trim().length() > 100) {
-            throw new IllegalArgumentException("Lote supera 100 caracteres");
-        }
-        if (datos.observaciones() != null && datos.observaciones().trim().length() > 500) {
-            throw new IllegalArgumentException("Observaciones supera 500 caracteres");
-        }
-        if (datos.fechaAplicacion().isAfter(java.time.LocalDate.now())) {
-            throw new IllegalArgumentException("La fecha de aplicación no puede ser futura");
-        }
-        if (datos.proximaDosis() != null && datos.proximaDosis().isBefore(datos.fechaAplicacion())) {
-            throw new IllegalArgumentException("La próxima dosis no puede ser anterior a la aplicación");
-        }
         vacunacion.setMascota(mascotaRepository.findById(datos.idMascota())
                 .orElseThrow(() -> new IllegalArgumentException("Mascota no disponible")));
         vacunacion.setVacuna(vacunaRepository.findById(datos.idVacuna())
@@ -68,7 +46,11 @@ public class VacunacionService {
         vacunacion.setFechaAplicacion(datos.fechaAplicacion());
         vacunacion.setProximaDosis(datos.proximaDosis());
         vacunacion.setLote(datos.lote() == null || datos.lote().isBlank() ? null : datos.lote().trim());
-        vacunacion.setObservaciones(datos.observaciones() == null || datos.observaciones().isBlank() ? null : datos.observaciones().trim());
+        vacunacion.setObservaciones(
+                datos.observaciones() == null || datos.observaciones().isBlank() ? null : datos.observaciones().trim());
+        vacunacion.setVeterinario(usuarioRepository.findByCorreo(correo)
+                .orElseThrow(() -> new IllegalArgumentException("Veterinario no disponible")));
+        return convertirARespuesta(vacunacionRepository.save(vacunacion));
     }
 
     private VacunacionResponseDTO convertirARespuesta(Vacunacion vacunacion) {

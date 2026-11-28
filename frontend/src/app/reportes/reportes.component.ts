@@ -34,9 +34,7 @@ export class ReportesComponent implements OnInit {
         this.detectorCambios.detectChanges();
       },
       error: (error: HttpErrorResponse) => {
-        const respuesta = error.error as { error?: string; detail?: string } | null;
-        this.mensajeError =
-          respuesta?.detail || respuesta?.error || 'No fue posible cargar el reporte.';
+        this.mensajeError = error.error?.error || 'No fue posible cargar el reporte.';
         this.estaCargando = false;
         this.detectorCambios.detectChanges();
       },

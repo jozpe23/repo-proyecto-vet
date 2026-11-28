@@ -2,6 +2,7 @@ package com.veterinary.pet.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -35,40 +36,35 @@ public class CitaController {
     }
 
     @PostMapping
-    public ResponseEntity<?> registrar(@RequestBody CitaRequestDTO request,
-            Authentication authentication) {
-        try {
-            CitaResponseDTO cita = citaService.registrarCita(request, authentication.getName());
-            return ResponseEntity.status(HttpStatus.CREATED).body(cita);
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
-        }
+    public ResponseEntity<CitaResponseDTO> registrar(@RequestBody CitaRequestDTO datos,
+            Authentication autenticacion) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(citaService.registrarCita(datos, autenticacion.getName()));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> actualizar(@PathVariable Long id,
-            @RequestBody CitaRequestDTO request) {
-        try {
-            return ResponseEntity.ok(citaService.actualizarCita(id, request));
-        } catch (IllegalArgumentException ex) {
-            HttpStatus status = ex.getMessage().contains("no encontrada")
-                    ? HttpStatus.NOT_FOUND
-                    : HttpStatus.BAD_REQUEST;
-            return ResponseEntity.status(status).body(Map.of("error", ex.getMessage()));
-        }
+    public ResponseEntity<CitaResponseDTO> actualizar(@PathVariable Long id, @RequestBody CitaRequestDTO datos) {
+        return ResponseEntity.ok(citaService.actualizarCita(id, datos));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> eliminar(@PathVariable Long id) {
-        try {
-            citaService.eliminarCita(id);
-            return ResponseEntity.noContent().build();
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", ex.getMessage()));
-        } catch (DataIntegrityViolationException ex) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("error", "No se puede eliminar la cita porque tiene registros asociados"));
-        }
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        citaService.eliminarCita(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> datoInvalido(IllegalArgumentException error) {
+        return ResponseEntity.badRequest().body(Map.of("error", error.getMessage()));
+    }
+
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<Map<String, String>> noEncontrada(NoSuchElementException error) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", error.getMessage()));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> conflicto() {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", "La cita tiene registros asociados o datos inválidos"));
     }
 }

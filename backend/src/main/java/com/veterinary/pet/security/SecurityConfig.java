@@ -1,6 +1,5 @@
 package com.veterinary.pet.security;
 
-import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -20,7 +19,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-
 @Configuration
 public class SecurityConfig {
 
@@ -39,7 +37,7 @@ public class SecurityConfig {
         DaoAuthenticationProvider daoAuthenticationProvider = new DaoAuthenticationProvider(userDetailsService);
 
         daoAuthenticationProvider.setPasswordEncoder(passwordEncoder);
-        
+
         return new ProviderManager(daoAuthenticationProvider);
 
     }
@@ -52,10 +50,9 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(Arrays.stream(origenesCors.split(","))
-                .map(String::trim)
-                .filter(origen -> !origen.isEmpty())
-                .toList());
+        for (String origen : origenesCors.split(",")) {
+            config.addAllowedOrigin(origen.trim());
+        }
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
@@ -74,20 +71,19 @@ public class SecurityConfig {
         http.httpBasic(basic -> basic.disable());
         http.formLogin(login -> login.disable());
 
-        http.sessionManagement(sesion -> 
-            sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+        http.sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/usuarios/**").hasRole("ADMIN")
-                .requestMatchers("/reportes/**", "/atenciones/**", "/vacunas/**", "/vacunaciones/**", "/productos/**").hasRole("ADMIN")
+                .requestMatchers("/reportes/**", "/atenciones/**", "/vacunas/**", "/vacunaciones/**", "/productos/**")
+                .hasRole("ADMIN")
                 .requestMatchers("/citas/**").hasAnyRole("ADMIN", "USER")
                 .requestMatchers("/ventas/**").hasAnyRole("ADMIN", "USER")
                 .anyRequest().authenticated());
 
         http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
-
 
         return http.build();
     }

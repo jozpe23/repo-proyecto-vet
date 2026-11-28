@@ -36,22 +36,16 @@ export class AtencionesComponent implements OnInit {
 
   formulario = new FormGroup({
     idMascota: new FormControl<number | null>(null, { validators: [Validators.required] }),
-    idCita: new FormControl<number | null>(null, { validators: [] }),
+    idCita: new FormControl<number | null>(null),
     peso: new FormControl<number | null>(null, {
-      validators: [
-        Validators.min(0.01),
-        Validators.max(9999.99),
-        Validators.pattern(/^\d+(\.\d{1,2})?$/),
-      ],
+      validators: [Validators.min(0.01)],
     }),
     diagnostico: new FormControl<string>('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(5000)],
+      validators: [Validators.required],
     }),
-    tratamiento: new FormControl<string | null>(null, { validators: [Validators.maxLength(5000)] }),
-    observaciones: new FormControl<string | null>(null, {
-      validators: [Validators.maxLength(5000)],
-    }),
+    tratamiento: new FormControl<string | null>(null),
+    observaciones: new FormControl<string | null>(null),
   });
 
   private ruta = inject(ActivatedRoute);
@@ -100,8 +94,7 @@ export class AtencionesComponent implements OnInit {
     }
     this.estaGuardando = true;
     const datos: DatosAtencion = this.formulario.getRawValue();
-    const solicitud = this.servicio.registrar(datos);
-    solicitud.subscribe({
+    this.servicio.registrar(datos).subscribe({
       next: () => {
         this.estaGuardando = false;
         this.mensajeExito = 'Registro guardado correctamente.';

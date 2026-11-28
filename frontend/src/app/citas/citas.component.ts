@@ -43,7 +43,7 @@ export class CitasComponent implements OnInit {
     }),
     motivo: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(3), Validators.maxLength(250), Validators.pattern(/\S/)],
+      validators: [Validators.required],
     }),
     estado: new FormControl<'PENDIENTE' | 'CONFIRMADA' | 'ATENDIDA' | 'CANCELADA'>('PENDIENTE', {
       nonNullable: true,
@@ -207,8 +207,7 @@ export class CitasComponent implements OnInit {
   }
 
   private mostrarError(error: HttpErrorResponse, mensajePredeterminado: string): void {
-    const respuesta = error.error as { error?: string; detail?: string } | null;
-    this.mensajeError = respuesta?.detail || respuesta?.error || mensajePredeterminado;
+    this.mensajeError = error.error?.error || mensajePredeterminado;
     this.detectorCambios.detectChanges();
   }
 }

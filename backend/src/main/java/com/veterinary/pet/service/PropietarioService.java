@@ -3,7 +3,6 @@ package com.veterinary.pet.service;
 import java.util.List;
 import java.util.NoSuchElementException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import com.veterinary.pet.dto.PropietarioRequestDTO;
 import com.veterinary.pet.dto.PropietarioResponseDTO;
 import com.veterinary.pet.entity.*;
@@ -21,21 +20,18 @@ public class PropietarioService {
         return propietarioRepository.findAll().stream().map(this::convertirARespuesta).toList();
     }
 
-    @Transactional
     public PropietarioResponseDTO registrar(PropietarioRequestDTO datos) {
         Propietario propietario = new Propietario();
         asignarDatos(propietario, datos);
         return convertirARespuesta(propietarioRepository.save(propietario));
     }
 
-    @Transactional
     public PropietarioResponseDTO actualizar(Long id, PropietarioRequestDTO datos) {
         Propietario propietario = buscar(id);
         asignarDatos(propietario, datos);
         return convertirARespuesta(propietarioRepository.save(propietario));
     }
 
-    @Transactional
     public void eliminar(Long id) {
         propietarioRepository.delete(buscar(id));
     }
@@ -45,35 +41,10 @@ public class PropietarioService {
     }
 
     private void asignarDatos(Propietario propietario, PropietarioRequestDTO datos) {
-        if (datos.nombre() == null || datos.nombre().isBlank()) {
-            throw new IllegalArgumentException("Nombre es obligatorio");
-        }
-        if (datos.nombre() != null && datos.nombre().trim().length() > 100) {
-            throw new IllegalArgumentException("Nombre supera 100 caracteres");
-        }
-        if (datos.apellido() == null || datos.apellido().isBlank()) {
-            throw new IllegalArgumentException("Apellido es obligatorio");
-        }
-        if (datos.apellido() != null && datos.apellido().trim().length() > 100) {
-            throw new IllegalArgumentException("Apellido supera 100 caracteres");
-        }
-        if (datos.documento() != null && datos.documento().trim().length() > 20) {
-            throw new IllegalArgumentException("Documento supera 20 caracteres");
-        }
-        if (datos.telefono() == null || datos.telefono().isBlank()) {
-            throw new IllegalArgumentException("Teléfono es obligatorio");
-        }
-        if (datos.telefono() != null && datos.telefono().trim().length() > 20) {
-            throw new IllegalArgumentException("Teléfono supera 20 caracteres");
-        }
-        if (datos.correo() != null && datos.correo().trim().length() > 100) {
-            throw new IllegalArgumentException("Correo supera 100 caracteres");
-        }
-        if (datos.correo() != null && !datos.correo().isBlank() && !datos.correo().trim().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
-            throw new IllegalArgumentException("Ingresa un correo válido");
-        }
-        if (datos.direccion() != null && datos.direccion().trim().length() > 200) {
-            throw new IllegalArgumentException("Dirección supera 200 caracteres");
+        if (datos.nombre() == null || datos.nombre().isBlank()
+                || datos.apellido() == null || datos.apellido().isBlank()
+                || datos.telefono() == null || datos.telefono().isBlank()) {
+            throw new IllegalArgumentException("Ingresa el nombre, apellido y teléfono");
         }
         propietario.setNombre(datos.nombre().trim());
         propietario.setApellido(datos.apellido().trim());

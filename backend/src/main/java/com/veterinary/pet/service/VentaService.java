@@ -4,8 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.NoSuchElementException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +32,6 @@ public class VentaService {
         this.detalleVentaRepository = detalleVentaRepository;
     }
 
-    @Transactional(readOnly = true)
     public List<VentaResponseDTO> listarVentas() {
         return ventaRepository.findAllByOrderByFechaVentaDesc().stream()
                 .map(venta -> convertirARespuesta(venta, buscarDetalles(venta)))
@@ -42,11 +40,9 @@ public class VentaService {
 
     @Transactional
     public VentaResponseDTO registrarVenta(VentaRequestDTO datos, String correoUsuario) {
-        if (datos.getEstado() == EstadoVenta.ANULADA) {
-            throw new IllegalArgumentException("Una venta nueva debe estar registrada");
+        if (datos.getDetalles() == null || datos.getDetalles().isEmpty()) {
+            throw new IllegalArgumentException("Agrega al menos un producto a la venta");
         }
-
-        Map<Long, Integer> cantidades = validarDetalles(datos.getDetalles());
         Venta venta = new Venta();
         venta.setUsuario(usuarioRepository.findByCorreo(correoUsuario)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario autenticado no encontrado")));
@@ -57,12 +53,15 @@ public class VentaService {
 
         List<DetalleVenta> detalles = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
-        for (Map.Entry<Long, Integer> linea : cantidades.entrySet()) {
-            Producto producto = buscarProducto(linea.getKey());
-            int cantidad = linea.getValue();
-            if (!Boolean.TRUE.equals(producto.getActivo()) || producto.getStock() < cantidad) {
-                throw new IllegalArgumentException("Producto inactivo o con stock insuficiente: " + producto.getNombre());
+        for (DetalleVentaRequestDTO linea : datos.getDetalles()) {
+            if (linea == null || linea.idProducto() == null || linea.cantidad() == null || linea.cantidad() <= 0) {
+                throw new IllegalArgumentException("Selecciona un producto y una cantidad mayor que cero");
             }
+            int cantidad = linea.cantidad();
+            if (productoRepository.cambiarStock(linea.idProducto(), -cantidad) == 0) {
+                throw new IllegalArgumentException("Producto no disponible o con stock insuficiente");
+            }
+            Producto producto = productoRepository.findById(linea.idProducto()).orElseThrow();
 
             DetalleVenta detalle = new DetalleVenta();
             detalle.setVenta(venta);
@@ -71,11 +70,6 @@ public class VentaService {
             detalle.setPrecioUnitario(producto.getPrecio());
             detalles.add(detalle);
             total = total.add(producto.getPrecio().multiply(BigDecimal.valueOf(cantidad)));
-            producto.setStock(producto.getStock() - cantidad);
-        }
-
-        if (total.compareTo(new BigDecimal("9999999999.99")) > 0) {
-            throw new IllegalArgumentException("El total supera el importe permitido");
         }
 
         venta.setTotal(total);
@@ -86,38 +80,32 @@ public class VentaService {
 
     @Transactional
     public VentaResponseDTO actualizarVenta(Long id, VentaRequestDTO datos) {
-        Venta venta = ventaRepository.buscarConBloqueo(id)
-                .orElseThrow(() -> new IllegalArgumentException("Venta no encontrada"));
-        List<DetalleVenta> detalles = buscarDetalles(venta);
-
+        Venta venta = buscarVenta(id);
         if (datos.getEstado() == EstadoVenta.ANULADA) {
-            anularVenta(venta, detalles);
-        } else {
-            if (venta.getEstado() == EstadoVenta.ANULADA) {
-                throw new IllegalArgumentException("Una venta anulada no se puede modificar");
+            if (ventaRepository.anular(id, EstadoVenta.ANULADA) > 0 && venta.isStockDescontado()) {
+                for (DetalleVenta detalle : buscarDetalles(venta)) {
+                    productoRepository.cambiarStock(detalle.getProducto().getIdProducto(), detalle.getCantidad());
+                }
             }
+        } else {
             if (datos.getDetalles() != null && !datos.getDetalles().isEmpty()) {
                 throw new IllegalArgumentException("El detalle de una venta registrada se conserva");
             }
-            venta.setPropietario(buscarPropietario(datos.getIdPropietario()));
+            Propietario propietario = buscarPropietario(datos.getIdPropietario());
+            if (ventaRepository.cambiarPropietario(id, propietario, EstadoVenta.ANULADA) == 0) {
+                throw new IllegalArgumentException("Una venta anulada no se puede modificar");
+            }
         }
-        return convertirARespuesta(venta, detalles);
+        Venta actualizada = buscarVenta(id);
+        VentaResponseDTO respuesta = convertirARespuesta(actualizada, buscarDetalles(actualizada));
+        if (datos.getEstado() == EstadoVenta.ANULADA) {
+            respuesta.setEstado(EstadoVenta.ANULADA);
+        }
+        return respuesta;
     }
 
-    private void anularVenta(Venta venta, List<DetalleVenta> detalles) {
-        if (venta.getEstado() == EstadoVenta.ANULADA) {
-            return;
-        }
-        if (venta.isStockDescontado()) {
-            for (DetalleVenta detalle : detalles) {
-                int filas = productoRepository.reponerStock(detalle.getProducto().getIdProducto(), detalle.getCantidad());
-                if (filas != 1) {
-                    throw new IllegalArgumentException("La reposición supera el stock permitido");
-                }
-            }
-            venta.setStockDescontado(false);
-        }
-        venta.setEstado(EstadoVenta.ANULADA);
+    private Venta buscarVenta(Long id) {
+        return ventaRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Venta no encontrada"));
     }
 
     public VentaCatalogosDTO obtenerCatalogos() {
@@ -129,28 +117,6 @@ public class VentaService {
                 .map(p -> new ProductoVentaDTO(p.getIdProducto(), p.getNombre(), p.getPrecio(), p.getStock()))
                 .toList();
         return new VentaCatalogosDTO(propietarios, productos);
-    }
-
-    private Map<Long, Integer> validarDetalles(List<DetalleVentaRequestDTO> detalles) {
-        if (detalles == null || detalles.isEmpty()) {
-            throw new IllegalArgumentException("Agrega al menos un producto a la venta");
-        }
-        Map<Long, Integer> cantidades = new TreeMap<>();
-        for (DetalleVentaRequestDTO detalle : detalles) {
-            if (detalle == null || detalle.idProducto() == null || detalle.idProducto() <= 0
-                    || detalle.cantidad() == null || detalle.cantidad() <= 0) {
-                throw new IllegalArgumentException("Selecciona un producto y una cantidad mayor que cero");
-            }
-            if (cantidades.putIfAbsent(detalle.idProducto(), detalle.cantidad()) != null) {
-                throw new IllegalArgumentException("Cada producto puede aparecer una sola vez por venta");
-            }
-        }
-        return cantidades;
-    }
-
-    private Producto buscarProducto(Long id) {
-        return productoRepository.buscarConBloqueo(id)
-                .orElseThrow(() -> new IllegalArgumentException("El producto no existe"));
     }
 
     private Propietario buscarPropietario(Long id) {

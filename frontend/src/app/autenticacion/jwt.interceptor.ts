@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { entorno } from '../../environments/entorno';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
+import { tap } from 'rxjs';
 import { AuthService } from './auth.service';
 
 export const jwtInterceptor: HttpInterceptorFn = (peticion, siguiente) => {
@@ -14,22 +14,21 @@ export const jwtInterceptor: HttpInterceptorFn = (peticion, siguiente) => {
   const router = inject(Router);
   const token = authService.obtenerToken();
 
-  if (token) {
-    const peticionAutorizada = peticion.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-    return siguiente(peticionAutorizada).pipe(
-      catchError((error: HttpErrorResponse) => {
+  if (!token) {
+    return siguiente(peticion);
+  }
+
+  const peticionAutorizada = peticion.clone({
+    setHeaders: { Authorization: `Bearer ${token}` },
+  });
+  return siguiente(peticionAutorizada).pipe(
+    tap({
+      error: (error: HttpErrorResponse) => {
         if (error.status === 401 && authService.obtenerToken() === token) {
           authService.cerrarSesion();
           void router.navigate(['/login']);
         }
-        return throwError(() => error);
-      }),
-    );
-  }
-
-  return siguiente(peticion);
+      },
+    }),
+  );
 };
