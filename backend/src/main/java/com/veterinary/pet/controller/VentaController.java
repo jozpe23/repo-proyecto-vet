@@ -34,15 +34,23 @@ public class VentaController {
     }
 
     @PostMapping
-    public ResponseEntity<VentaResponseDTO> registrar(@RequestBody VentaRequestDTO datos,
+    public ResponseEntity<?> registrar(@RequestBody VentaRequestDTO datos,
             Authentication autenticacion) {
-        VentaResponseDTO venta = ventaService.registrarVenta(datos, autenticacion.getName());
-        return ResponseEntity.status(HttpStatus.CREATED).body(venta);
+        try {
+            VentaResponseDTO venta = ventaService.registrarVenta(datos, autenticacion.getName());
+            return ResponseEntity.status(HttpStatus.CREATED).body(venta);
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo registrar la venta"));
+        }
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<VentaResponseDTO> actualizar(@PathVariable Long id, @RequestBody VentaRequestDTO datos) {
-        return ResponseEntity.ok(ventaService.actualizarVenta(id, datos));
+    public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody VentaRequestDTO datos) {
+        try {
+            return ResponseEntity.ok(ventaService.actualizarVenta(id, datos));
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo actualizar la venta"));
+        }
     }
 
     @DeleteMapping("/{id}")

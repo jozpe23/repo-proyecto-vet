@@ -1,6 +1,7 @@
 package com.veterinary.pet.controller;
 
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,18 +24,30 @@ public class VacunaController {
     }
 
     @PostMapping
-    public ResponseEntity<VacunaResponseDTO> registrar(@RequestBody VacunaRequestDTO datos) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(vacunaService.registrar(datos));
+    public ResponseEntity<?> registrar(@RequestBody VacunaRequestDTO datos) {
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(vacunaService.registrar(datos));
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo registrar la vacuna"));
+        }
     }
 
     @PutMapping("/{id}")
-    public VacunaResponseDTO actualizar(@PathVariable Long id, @RequestBody VacunaRequestDTO datos) {
-        return vacunaService.actualizar(id, datos);
+    public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody VacunaRequestDTO datos) {
+        try {
+            return ResponseEntity.ok(vacunaService.actualizar(id, datos));
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo actualizar la vacuna"));
+        }
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
-        vacunaService.eliminar(id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<?> eliminar(@PathVariable Long id) {
+        try {
+            vacunaService.eliminar(id);
+            return ResponseEntity.noContent().build();
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo eliminar la vacuna"));
+        }
     }
 }

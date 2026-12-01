@@ -5,7 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
-import org.springframework.http.HttpStatus;
+import java.util.Map;
 
 @RestController
 @RequestMapping({"/api/servicios", "/servicios"})
@@ -20,18 +20,30 @@ public class ServicioController {
     }
 
     @PostMapping
-    public ResponseEntity<ServicioDTO> crearServicio(@RequestBody ServicioDTO servicioDTO) {
-        return ResponseEntity.ok(servicioService.crearServicio(servicioDTO));
+    public ResponseEntity<?> crearServicio(@RequestBody ServicioDTO servicioDTO) {
+        try {
+            return ResponseEntity.ok(servicioService.crearServicio(servicioDTO));
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo registrar el servicio"));
+        }
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ServicioDTO> actualizarServicio(@PathVariable Long id, @RequestBody ServicioDTO servicioDTO) {
-        return ResponseEntity.ok(servicioService.actualizarServicio(id, servicioDTO));
+    public ResponseEntity<?> actualizarServicio(@PathVariable Long id, @RequestBody ServicioDTO servicioDTO) {
+        try {
+            return ResponseEntity.ok(servicioService.actualizarServicio(id, servicioDTO));
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo actualizar el servicio"));
+        }
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminarServicio(@PathVariable Long id) {
-        servicioService.eliminarServicio(id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<?> eliminarServicio(@PathVariable Long id) {
+        try {
+            servicioService.eliminarServicio(id);
+            return ResponseEntity.noContent().build();
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo eliminar el servicio"));
+        }
     }
 }

@@ -4,11 +4,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.veterinary.pet.dto.*;
 import com.veterinary.pet.entity.*;
@@ -39,23 +37,27 @@ public class VentaService {
                 .toList();
     }
 
-    @Transactional
     public VentaResponseDTO registrarVenta(VentaRequestDTO datos, String correoUsuario) {
         if (datos.getDetalles() == null || datos.getDetalles().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Agrega al menos un producto a la venta");
+            throw new IllegalArgumentException("Agrega al menos un producto a la venta");
         }
         Venta venta = new Venta();
         venta.setUsuario(usuarioRepository.findByCorreo(correoUsuario)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Usuario autenticado no encontrado")));
+                .orElseThrow(() -> new IllegalArgumentException("Usuario autenticado no encontrado")));
         venta.setPropietario(buscarPropietario(datos.getIdPropietario()));
         venta.setFechaVenta(LocalDateTime.now());
         venta.setEstado(EstadoVenta.REGISTRADA);
-        venta.setStockDescontado(true);
 
         List<DetalleVenta> detalles = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
+        List<Long> productos = new ArrayList<>();
         for (DetalleVentaRequestDTO linea : datos.getDetalles()) {
             DetalleVenta detalle = crearDetalle(venta, linea);
+            Long idProducto = detalle.getProducto().getIdProducto();
+            if (productos.contains(idProducto)) {
+                throw new IllegalArgumentException("Agrega cada producto una sola vez");
+            }
+            productos.add(idProducto);
             detalles.add(detalle);
             total = total.add(detalle.getPrecioUnitario().multiply(BigDecimal.valueOf(detalle.getCantidad())));
         }
@@ -63,21 +65,26 @@ public class VentaService {
         venta.setTotal(total);
         ventaRepository.save(venta);
         detalleVentaRepository.saveAll(detalles);
-        return convertirARespuesta(venta, detalles);
+        List<Producto> inventario = new ArrayList<>();
+        for (DetalleVenta detalle : detalles) {
+            Producto producto = detalle.getProducto();
+            producto.setStock(producto.getStock() - detalle.getCantidad());
+            inventario.add(producto);
+        }
+        productoRepository.saveAll(inventario);
+        venta.setStockDescontado(true);
+        return convertirARespuesta(ventaRepository.save(venta), detalles);
     }
 
     private DetalleVenta crearDetalle(Venta venta, DetalleVentaRequestDTO linea) {
         if (linea == null || linea.idProducto() == null || linea.cantidad() == null || linea.cantidad() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecciona un producto y una cantidad válida");
+            throw new IllegalArgumentException("Selecciona un producto y una cantidad válida");
         }
         Producto producto = buscarProducto(linea.idProducto());
         int cantidad = linea.cantidad();
         if (!Boolean.TRUE.equals(producto.getActivo()) || producto.getStock() < cantidad) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Producto no disponible o con stock insuficiente");
+            throw new IllegalArgumentException("Producto no disponible o con stock insuficiente");
         }
-        producto.setStock(producto.getStock() - cantidad);
-        productoRepository.save(producto);
-
         DetalleVenta detalle = new DetalleVenta();
         detalle.setVenta(venta);
         detalle.setProducto(producto);
@@ -86,26 +93,17 @@ public class VentaService {
         return detalle;
     }
 
-    @Transactional
     public VentaResponseDTO actualizarVenta(Long id, VentaRequestDTO datos) {
-        Venta venta = ventaRepository.findByIdVenta(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venta no encontrada"));
+        Venta venta = ventaRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Venta no encontrada"));
         if (datos.getEstado() == EstadoVenta.ANULADA) {
-            if (venta.getEstado() != EstadoVenta.ANULADA && venta.isStockDescontado()) {
-                for (DetalleVentaRequestDTO detalle : detalleVentaRepository.listarCantidades(id)) {
-                    Producto producto = buscarProducto(detalle.idProducto());
-                    producto.setStock(Math.addExact(producto.getStock(), detalle.cantidad()));
-                    productoRepository.save(producto);
-                }
-            }
-            venta.setEstado(EstadoVenta.ANULADA);
-            venta.setStockDescontado(false);
+            anularVenta(venta);
         } else {
             if (venta.getEstado() == EstadoVenta.ANULADA) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Una venta anulada no se puede modificar");
+                throw new IllegalArgumentException("Una venta anulada no se puede modificar");
             }
             if (datos.getDetalles() != null && !datos.getDetalles().isEmpty()) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El detalle de la venta no se puede editar");
+                throw new IllegalArgumentException("El detalle de la venta no se puede editar");
             }
             venta.setPropietario(buscarPropietario(datos.getIdPropietario()));
         }
@@ -113,9 +111,26 @@ public class VentaService {
         return convertirARespuesta(ventaRepository.save(venta), buscarDetalles(venta));
     }
 
+    private void anularVenta(Venta venta) {
+        if (venta.getEstado() == EstadoVenta.ANULADA) {
+            return;
+        }
+        if (venta.isStockDescontado()) {
+            List<Producto> inventario = new ArrayList<>();
+            for (DetalleVenta detalle : buscarDetalles(venta)) {
+                Producto producto = detalle.getProducto();
+                producto.setStock(producto.getStock() + detalle.getCantidad());
+                inventario.add(producto);
+            }
+            productoRepository.saveAll(inventario);
+        }
+        venta.setEstado(EstadoVenta.ANULADA);
+        venta.setStockDescontado(false);
+    }
+
     private Producto buscarProducto(Long id) {
-        return productoRepository.findByIdProducto(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Producto no disponible"));
+        return productoRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Producto no disponible"));
     }
 
     public VentaCatalogosDTO obtenerCatalogos() {
@@ -134,7 +149,7 @@ public class VentaService {
             return null;
         }
         return propietarioRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "El propietario no existe"));
+                .orElseThrow(() -> new IllegalArgumentException("El propietario no existe"));
     }
 
     private List<DetalleVenta> buscarDetalles(Venta venta) {

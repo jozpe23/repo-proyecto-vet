@@ -1,6 +1,7 @@
 package com.veterinary.pet.controller;
 
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -24,7 +25,11 @@ public class AtencionController {
     }
 
     @PostMapping
-    public ResponseEntity<AtencionResponseDTO> registrar(@RequestBody AtencionRequestDTO datos, Authentication autenticacion) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(atencionService.registrar(datos, autenticacion.getName()));
+    public ResponseEntity<?> registrar(@RequestBody AtencionRequestDTO datos, Authentication autenticacion) {
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(atencionService.registrar(datos, autenticacion.getName()));
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo registrar la atención"));
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.veterinary.pet.controller;
 
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,18 +24,30 @@ public class ProductoController {
     }
 
     @PostMapping
-    public ResponseEntity<ProductoResponseDTO> registrar(@RequestBody ProductoRequestDTO datos) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(productoService.registrar(datos));
+    public ResponseEntity<?> registrar(@RequestBody ProductoRequestDTO datos) {
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(productoService.registrar(datos));
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo registrar el producto"));
+        }
     }
 
     @PutMapping("/{id}")
-    public ProductoResponseDTO actualizar(@PathVariable Long id, @RequestBody ProductoRequestDTO datos) {
-        return productoService.actualizar(id, datos);
+    public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody ProductoRequestDTO datos) {
+        try {
+            return ResponseEntity.ok(productoService.actualizar(id, datos));
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo actualizar el producto"));
+        }
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
-        productoService.eliminar(id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<?> eliminar(@PathVariable Long id) {
+        try {
+            productoService.eliminar(id);
+            return ResponseEntity.noContent().build();
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo eliminar el producto"));
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.veterinary.pet.controller;
 
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,18 +24,30 @@ public class MascotaController {
     }
 
     @PostMapping
-    public ResponseEntity<MascotaResponseDTO> registrar(@RequestBody MascotaRequestDTO datos) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(mascotaService.registrar(datos));
+    public ResponseEntity<?> registrar(@RequestBody MascotaRequestDTO datos) {
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(mascotaService.registrar(datos));
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo registrar la mascota"));
+        }
     }
 
     @PutMapping("/{id}")
-    public MascotaResponseDTO actualizar(@PathVariable Long id, @RequestBody MascotaRequestDTO datos) {
-        return mascotaService.actualizar(id, datos);
+    public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody MascotaRequestDTO datos) {
+        try {
+            return ResponseEntity.ok(mascotaService.actualizar(id, datos));
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo actualizar la mascota"));
+        }
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
-        mascotaService.eliminar(id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<?> eliminar(@PathVariable Long id) {
+        try {
+            mascotaService.eliminar(id);
+            return ResponseEntity.noContent().build();
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo eliminar la mascota"));
+        }
     }
 }

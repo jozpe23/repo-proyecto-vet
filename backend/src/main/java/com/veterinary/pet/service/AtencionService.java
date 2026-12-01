@@ -3,10 +3,7 @@ package com.veterinary.pet.service;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.transaction.annotation.Transactional;
 import com.veterinary.pet.dto.AtencionRequestDTO;
 import com.veterinary.pet.dto.AtencionResponseDTO;
 import com.veterinary.pet.entity.*;
@@ -33,39 +30,42 @@ public class AtencionService {
         return atencionRepository.findAllByOrderByFechaAtencionDesc().stream().map(this::convertirARespuesta).toList();
     }
 
-    @Transactional
     public AtencionResponseDTO registrar(AtencionRequestDTO datos, String correo) {
         Atencion atencion = new Atencion();
         asignarDatos(atencion, datos);
         atencion.setFechaAtencion(LocalDateTime.now());
         Usuario veterinario = usuarioRepository.findByCorreo(correo)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Veterinario no disponible"));
+                .orElseThrow(() -> new IllegalArgumentException("Veterinario no disponible"));
         if (datos.idCita() != null) {
-            Cita cita = citaRepository.findByIdCita(datos.idCita())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cita no disponible"));
+            Cita cita = citaRepository.findById(datos.idCita())
+                    .orElseThrow(() -> new IllegalArgumentException("Cita no disponible"));
             if (cita.getEstado() == EstadoCita.ATENDIDA || cita.getEstado() == EstadoCita.CANCELADA
                     || !cita.getMascota().getIdMascota().equals(datos.idMascota())) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La cita no está disponible para esta mascota");
+                throw new IllegalArgumentException("La cita no está disponible para esta mascota");
             }
-            cita.setEstado(EstadoCita.ATENDIDA);
-            citaRepository.save(cita);
             veterinario = cita.getVeterinario();
             atencion.setCita(cita);
         }
         atencion.setVeterinario(veterinario);
-        return convertirARespuesta(atencionRepository.save(atencion));
+        Atencion guardada = atencionRepository.save(atencion);
+        if (guardada.getCita() != null) {
+            Cita cita = guardada.getCita();
+            cita.setEstado(EstadoCita.ATENDIDA);
+            citaRepository.save(cita);
+        }
+        return convertirARespuesta(guardada);
     }
 
     private void asignarDatos(Atencion atencion, AtencionRequestDTO datos) {
         if (datos.idMascota() == null || datos.diagnostico() == null || datos.diagnostico().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecciona la mascota e ingresa el diagnóstico");
+            throw new IllegalArgumentException("Selecciona la mascota e ingresa el diagnóstico");
         }
         BigDecimal peso = datos.peso();
         if (peso != null && peso.signum() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El peso debe ser mayor que cero");
+            throw new IllegalArgumentException("El peso debe ser mayor que cero");
         }
         atencion.setMascota(mascotaRepository.findById(datos.idMascota())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mascota no disponible")));
+                .orElseThrow(() -> new IllegalArgumentException("Mascota no disponible")));
         atencion.setPeso(peso);
         atencion.setDiagnostico(datos.diagnostico().trim());
         atencion.setTratamiento(datos.tratamiento() == null || datos.tratamiento().isBlank() ? null : datos.tratamiento().trim());

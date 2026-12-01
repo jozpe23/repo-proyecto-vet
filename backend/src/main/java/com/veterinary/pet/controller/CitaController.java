@@ -1,6 +1,7 @@
 package com.veterinary.pet.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,19 +34,31 @@ public class CitaController {
     }
 
     @PostMapping
-    public ResponseEntity<CitaResponseDTO> registrar(@RequestBody CitaRequestDTO datos,
+    public ResponseEntity<?> registrar(@RequestBody CitaRequestDTO datos,
             Authentication autenticacion) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(citaService.registrarCita(datos, autenticacion.getName()));
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(citaService.registrarCita(datos, autenticacion.getName()));
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo registrar la cita"));
+        }
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<CitaResponseDTO> actualizar(@PathVariable Long id, @RequestBody CitaRequestDTO datos) {
-        return ResponseEntity.ok(citaService.actualizarCita(id, datos));
+    public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody CitaRequestDTO datos) {
+        try {
+            return ResponseEntity.ok(citaService.actualizarCita(id, datos));
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo actualizar la cita"));
+        }
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
-        citaService.eliminarCita(id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<?> eliminar(@PathVariable Long id) {
+        try {
+            citaService.eliminarCita(id);
+            return ResponseEntity.noContent().build();
+        } catch (Exception error) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No se pudo eliminar la cita"));
+        }
     }
 }
