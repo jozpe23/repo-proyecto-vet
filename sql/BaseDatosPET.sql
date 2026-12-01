@@ -1,29 +1,8 @@
-
--- =====================================================
--- SISTEMA DE GESTIÓN VETERINARIA
--- MySQL 8
--- =====================================================
-
-
-
-
--- =====================================================
--- 1. ROLES
--- ADMIN = Veterinario / Administrador
--- USER  = Recepcionista / Empleado
--- =====================================================
-
 CREATE TABLE IF NOT EXISTS rol (
     id_rol BIGINT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(50) NOT NULL UNIQUE,
     descripcion VARCHAR(150)
-) ENGINE=InnoDB;
-
-
--- =====================================================
--- 2. USUARIOS
--- Utilizada por Spring Security + JWT
--- =====================================================
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS usuario (
     id_usuario BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -47,13 +26,7 @@ CREATE TABLE IF NOT EXISTS usuario (
         REFERENCES rol(id_rol)
         ON DELETE RESTRICT
 
-) ENGINE=InnoDB;
-
-
--- =====================================================
--- 3. PROPIETARIOS
--- Dueños de las mascotas
--- =====================================================
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS propietario (
     id_propietario BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -66,13 +39,7 @@ CREATE TABLE IF NOT EXISTS propietario (
     correo VARCHAR(100),
     direccion VARCHAR(200)
 
-) ENGINE=InnoDB;
-
-
--- =====================================================
--- 4. MASCOTAS
--- Cada mascota pertenece a un propietario
--- =====================================================
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS mascota (
     id_mascota BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -99,13 +66,7 @@ CREATE TABLE IF NOT EXISTS mascota (
     CONSTRAINT chk_mascota_peso
         CHECK (peso IS NULL OR peso > 0)
 
-) ENGINE=InnoDB;
-
-
--- =====================================================
--- 5. SERVICIOS VETERINARIOS
--- Consultas, vacunas, baños, desparasitación, etc.
--- =====================================================
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS servicio (
     id_servicio BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -124,13 +85,7 @@ CREATE TABLE IF NOT EXISTS servicio (
     CONSTRAINT chk_servicio_duracion
         CHECK (duracion_minutos > 0)
 
-) ENGINE=InnoDB;
-
-
--- =====================================================
--- 6. CITAS VETERINARIAS
--- Mascota + Servicio + Veterinario + Fecha
--- =====================================================
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS cita (
     id_cita BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -177,13 +132,7 @@ CREATE TABLE IF NOT EXISTS cita (
         REFERENCES usuario(id_usuario)
         ON DELETE RESTRICT
 
-) ENGINE=InnoDB;
-
-
--- =====================================================
--- 7. ATENCIONES MÉDICAS
--- Registros del historial clínico de cada mascota
--- =====================================================
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS atencion (
     id_atencion BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -222,13 +171,7 @@ CREATE TABLE IF NOT EXISTS atencion (
     CONSTRAINT chk_atencion_peso
         CHECK (peso IS NULL OR peso > 0)
 
-) ENGINE=InnoDB;
-
-
--- =====================================================
--- 8. VACUNAS
--- Catálogo de vacunas disponibles
--- =====================================================
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS vacuna (
     id_vacuna BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -236,13 +179,7 @@ CREATE TABLE IF NOT EXISTS vacuna (
     nombre VARCHAR(120) NOT NULL UNIQUE,
     descripcion VARCHAR(300)
 
-) ENGINE=InnoDB;
-
-
--- =====================================================
--- 9. VACUNACIONES
--- Historial de vacunas aplicadas a mascotas
--- =====================================================
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS vacunacion (
     id_vacunacion BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -280,13 +217,7 @@ CREATE TABLE IF NOT EXISTS vacunacion (
             OR proxima_dosis >= fecha_aplicacion
         )
 
-) ENGINE=InnoDB;
-
-
--- =====================================================
--- 10. PRODUCTOS
--- Alimentos, accesorios, medicamentos, etc.
--- =====================================================
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS producto (
     id_producto BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -307,13 +238,7 @@ CREATE TABLE IF NOT EXISTS producto (
     CONSTRAINT chk_producto_stock
         CHECK (stock >= 0)
 
-) ENGINE=InnoDB;
-
-
--- =====================================================
--- 11. VENTAS
--- Registra quién realizó la venta
--- =====================================================
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS venta (
     id_venta BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -347,13 +272,7 @@ CREATE TABLE IF NOT EXISTS venta (
     CONSTRAINT chk_venta_total
         CHECK (total >= 0)
 
-) ENGINE=InnoDB;
-
-
--- =====================================================
--- 12. DETALLE DE VENTA
--- Productos vendidos, cantidades y precios
--- =====================================================
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS detalle_venta (
     id_detalle BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -383,58 +302,9 @@ CREATE TABLE IF NOT EXISTS detalle_venta (
     CONSTRAINT chk_detalle_precio
         CHECK (precio_unitario >= 0)
 
-) ENGINE=InnoDB;
-
-
-
-
-
--- =====================================================
--- 14. DATOS INICIALES
--- DML: roles del sistema
--- =====================================================
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT IGNORE INTO rol (nombre, descripcion)
 VALUES
 ('ADMIN', 'Veterinario y administrador'),
 ('USER', 'Recepcionista o empleado');
-
-
--- =====================================================
--- 15. SERVICIOS INICIALES
--- DML: valores de ejemplo en soles
--- =====================================================
-
-INSERT IGNORE INTO servicio
-(nombre, descripcion, precio, duracion_minutos)
-VALUES
-('Consulta general',
- 'Evaluación médica general', 50.00, 30),
-
-('Vacunación',
- 'Aplicación de vacuna veterinaria', 45.00, 20),
-
-('Desparasitación',
- 'Tratamiento antiparasitario', 35.00, 20),
-
-('Baño y peluquería',
- 'Aseo y corte de pelo', 60.00, 60),
-
-('Control médico',
- 'Seguimiento de tratamiento', 40.00, 30),
-
-('Limpieza dental',
- 'Servicio de higiene dental', 100.00, 60);
-
-
-
-
--- =====================================================
--- 16. VERIFICACIÓN
--- =====================================================
-
-SHOW TABLES;
-
-SELECT * FROM rol;
-
-SELECT * FROM servicio;
