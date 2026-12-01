@@ -1,3 +1,3 @@
 export const entorno = {
-  urlApi: '/api',
+  urlApi: 'https://repo-proyecto-vet-production.up.railway.app',
 };
