@@ -3,10 +3,11 @@ package com.veterinary.pet.service;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.veterinary.pet.dto.RolResponseDTO;
 import com.veterinary.pet.dto.UsuarioRequestDTO;
@@ -49,7 +50,7 @@ public class UsuarioService {
         String correoLimpio = datos.getCorreo().trim();
 
         Rol rol = rolRepository.findById(datos.getIdRol())
-                .orElseThrow(() -> new IllegalArgumentException("El rol seleccionado no existe"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "El rol seleccionado no existe"));
 
         EstadoUsuario estado = datos.getEstado() != null ? datos.getEstado() : EstadoUsuario.ACTIVO;
 
@@ -81,7 +82,7 @@ public class UsuarioService {
         usuario.setCorreo(nuevoCorreo);
 
         Rol rol = rolRepository.findById(datos.getIdRol())
-                .orElseThrow(() -> new IllegalArgumentException("El rol seleccionado no existe"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "El rol seleccionado no existe"));
         usuario.setRol(rol);
 
         if (datos.getEstado() != null) {
@@ -109,21 +110,19 @@ public class UsuarioService {
     }
 
     private Usuario buscarUsuario(Long id) {
-        return usuarioRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Usuario no encontrado"));
+        return usuarioRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
     }
 
     private void validarCamposObligatorios(UsuarioRequestDTO datos, boolean requiereClave) {
         if (datos.getNombre() == null || datos.getNombre().isBlank()
                 || datos.getApellido() == null || datos.getApellido().isBlank()
                 || datos.getCorreo() == null || datos.getCorreo().isBlank() || datos.getIdRol() == null) {
-            throw new IllegalArgumentException("Ingresa el nombre, apellido, correo y rol");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ingresa el nombre, apellido, correo y rol");
         }
         String clave = datos.getPassword();
-        if (requiereClave && (clave == null || clave.isBlank())) {
-            throw new IllegalArgumentException("La contraseña es obligatoria");
-        }
-        if (clave != null && clave.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException("La contraseña supera el límite de BCrypt");
+        if ((requiereClave && (clave == null || clave.isBlank()))
+                || (clave != null && clave.getBytes(StandardCharsets.UTF_8).length > 72)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ingresa una contraseña válida");
         }
     }
 

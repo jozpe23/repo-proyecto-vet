@@ -1,10 +1,10 @@
 package com.veterinary.pet.service;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
-import java.util.NoSuchElementException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import com.veterinary.pet.dto.MascotaRequestDTO;
 import com.veterinary.pet.dto.MascotaResponseDTO;
 import com.veterinary.pet.entity.*;
@@ -42,23 +42,18 @@ public class MascotaService {
     }
 
     private Mascota buscar(Long id) {
-        return mascotaRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Registro no encontrado"));
+        return mascotaRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Registro no encontrado"));
     }
 
     private void asignarDatos(Mascota mascota, MascotaRequestDTO datos) {
         if (datos.nombre() == null || datos.nombre().isBlank()
-                || datos.especie() == null || datos.especie().isBlank()) {
-            throw new IllegalArgumentException("Ingresa el nombre y la especie");
+                || datos.especie() == null || datos.especie().isBlank()
+                || datos.estado() == null || datos.idPropietario() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Completa los datos de la mascota");
         }
         BigDecimal peso = datos.peso();
         if (peso != null && peso.signum() <= 0) {
-            throw new IllegalArgumentException("El peso debe ser mayor que cero");
-        }
-        if (datos.estado() == null || datos.idPropietario() == null) {
-            throw new IllegalArgumentException("Selecciona el estado y el propietario");
-        }
-        if (datos.fechaNacimiento() != null && datos.fechaNacimiento().isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("La fecha de nacimiento no puede ser futura");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El peso debe ser mayor que cero");
         }
         mascota.setNombre(datos.nombre().trim());
         mascota.setEspecie(datos.especie().trim());
@@ -68,7 +63,7 @@ public class MascotaService {
         mascota.setPeso(peso);
         mascota.setEstado(datos.estado());
         mascota.setPropietario(propietarioRepository.findById(datos.idPropietario())
-                .orElseThrow(() -> new IllegalArgumentException("Propietario no disponible")));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Propietario no disponible")));
     }
 
     private MascotaResponseDTO convertirARespuesta(Mascota mascota) {

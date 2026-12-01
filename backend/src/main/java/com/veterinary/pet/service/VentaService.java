@@ -4,9 +4,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.NoSuchElementException;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.veterinary.pet.dto.*;
@@ -41,11 +42,11 @@ public class VentaService {
     @Transactional
     public VentaResponseDTO registrarVenta(VentaRequestDTO datos, String correoUsuario) {
         if (datos.getDetalles() == null || datos.getDetalles().isEmpty()) {
-            throw new IllegalArgumentException("Agrega al menos un producto a la venta");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Agrega al menos un producto a la venta");
         }
         Venta venta = new Venta();
         venta.setUsuario(usuarioRepository.findByCorreo(correoUsuario)
-                .orElseThrow(() -> new IllegalArgumentException("Usuario autenticado no encontrado")));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Usuario autenticado no encontrado")));
         venta.setPropietario(buscarPropietario(datos.getIdPropietario()));
         venta.setFechaVenta(LocalDateTime.now());
         venta.setEstado(EstadoVenta.REGISTRADA);
@@ -54,22 +55,9 @@ public class VentaService {
         List<DetalleVenta> detalles = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
         for (DetalleVentaRequestDTO linea : datos.getDetalles()) {
-            if (linea == null || linea.idProducto() == null || linea.cantidad() == null || linea.cantidad() <= 0) {
-                throw new IllegalArgumentException("Selecciona un producto y una cantidad mayor que cero");
-            }
-            int cantidad = linea.cantidad();
-            if (productoRepository.cambiarStock(linea.idProducto(), -cantidad) == 0) {
-                throw new IllegalArgumentException("Producto no disponible o con stock insuficiente");
-            }
-            Producto producto = productoRepository.findById(linea.idProducto()).orElseThrow();
-
-            DetalleVenta detalle = new DetalleVenta();
-            detalle.setVenta(venta);
-            detalle.setProducto(producto);
-            detalle.setCantidad(cantidad);
-            detalle.setPrecioUnitario(producto.getPrecio());
+            DetalleVenta detalle = crearDetalle(venta, linea);
             detalles.add(detalle);
-            total = total.add(producto.getPrecio().multiply(BigDecimal.valueOf(cantidad)));
+            total = total.add(detalle.getPrecioUnitario().multiply(BigDecimal.valueOf(detalle.getCantidad())));
         }
 
         venta.setTotal(total);
@@ -78,34 +66,56 @@ public class VentaService {
         return convertirARespuesta(venta, detalles);
     }
 
-    @Transactional
-    public VentaResponseDTO actualizarVenta(Long id, VentaRequestDTO datos) {
-        Venta venta = buscarVenta(id);
-        if (datos.getEstado() == EstadoVenta.ANULADA) {
-            if (ventaRepository.anular(id, EstadoVenta.ANULADA) > 0 && venta.isStockDescontado()) {
-                for (DetalleVenta detalle : buscarDetalles(venta)) {
-                    productoRepository.cambiarStock(detalle.getProducto().getIdProducto(), detalle.getCantidad());
-                }
-            }
-        } else {
-            if (datos.getDetalles() != null && !datos.getDetalles().isEmpty()) {
-                throw new IllegalArgumentException("El detalle de una venta registrada se conserva");
-            }
-            Propietario propietario = buscarPropietario(datos.getIdPropietario());
-            if (ventaRepository.cambiarPropietario(id, propietario, EstadoVenta.ANULADA) == 0) {
-                throw new IllegalArgumentException("Una venta anulada no se puede modificar");
-            }
+    private DetalleVenta crearDetalle(Venta venta, DetalleVentaRequestDTO linea) {
+        if (linea == null || linea.idProducto() == null || linea.cantidad() == null || linea.cantidad() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecciona un producto y una cantidad válida");
         }
-        Venta actualizada = buscarVenta(id);
-        VentaResponseDTO respuesta = convertirARespuesta(actualizada, buscarDetalles(actualizada));
-        if (datos.getEstado() == EstadoVenta.ANULADA) {
-            respuesta.setEstado(EstadoVenta.ANULADA);
+        Producto producto = buscarProducto(linea.idProducto());
+        int cantidad = linea.cantidad();
+        if (!Boolean.TRUE.equals(producto.getActivo()) || producto.getStock() < cantidad) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Producto no disponible o con stock insuficiente");
         }
-        return respuesta;
+        producto.setStock(producto.getStock() - cantidad);
+        productoRepository.save(producto);
+
+        DetalleVenta detalle = new DetalleVenta();
+        detalle.setVenta(venta);
+        detalle.setProducto(producto);
+        detalle.setCantidad(cantidad);
+        detalle.setPrecioUnitario(producto.getPrecio());
+        return detalle;
     }
 
-    private Venta buscarVenta(Long id) {
-        return ventaRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Venta no encontrada"));
+    @Transactional
+    public VentaResponseDTO actualizarVenta(Long id, VentaRequestDTO datos) {
+        Venta venta = ventaRepository.findByIdVenta(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venta no encontrada"));
+        if (datos.getEstado() == EstadoVenta.ANULADA) {
+            if (venta.getEstado() != EstadoVenta.ANULADA && venta.isStockDescontado()) {
+                for (DetalleVentaRequestDTO detalle : detalleVentaRepository.listarCantidades(id)) {
+                    Producto producto = buscarProducto(detalle.idProducto());
+                    producto.setStock(Math.addExact(producto.getStock(), detalle.cantidad()));
+                    productoRepository.save(producto);
+                }
+            }
+            venta.setEstado(EstadoVenta.ANULADA);
+            venta.setStockDescontado(false);
+        } else {
+            if (venta.getEstado() == EstadoVenta.ANULADA) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Una venta anulada no se puede modificar");
+            }
+            if (datos.getDetalles() != null && !datos.getDetalles().isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El detalle de la venta no se puede editar");
+            }
+            venta.setPropietario(buscarPropietario(datos.getIdPropietario()));
+        }
+
+        return convertirARespuesta(ventaRepository.save(venta), buscarDetalles(venta));
+    }
+
+    private Producto buscarProducto(Long id) {
+        return productoRepository.findByIdProducto(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Producto no disponible"));
     }
 
     public VentaCatalogosDTO obtenerCatalogos() {
@@ -124,7 +134,7 @@ public class VentaService {
             return null;
         }
         return propietarioRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("El propietario no existe"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "El propietario no existe"));
     }
 
     private List<DetalleVenta> buscarDetalles(Venta venta) {

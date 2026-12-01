@@ -1,9 +1,10 @@
 package com.veterinary.pet.service;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.veterinary.pet.dto.CatalogoDTO;
@@ -59,13 +60,13 @@ public class CitaService {
     public CitaResponseDTO actualizarCita(Long id, CitaRequestDTO datos) {
         validarDatos(datos);
 
-        EstadoCita estado = datos.getEstado() == null ? EstadoCita.PENDIENTE : datos.getEstado();
-        citaRepository.cambiarEstado(id, estado, List.of(EstadoCita.ATENDIDA));
-        Cita cita = buscarCita(id);
+        Cita cita = citaRepository.findByIdCita(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada"));
         if (cita.getEstado() == EstadoCita.ATENDIDA) {
-            throw new IllegalArgumentException("Una cita atendida conserva sus datos históricos");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Una cita atendida conserva sus datos históricos");
         }
         asignarDatos(cita, datos);
+        cita.setEstado(datos.getEstado() == null ? EstadoCita.PENDIENTE : datos.getEstado());
         return convertirARespuesta(citaRepository.save(cita));
     }
 
@@ -74,7 +75,7 @@ public class CitaService {
     }
 
     private Cita buscarCita(Long id) {
-        return citaRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Cita no encontrada"));
+        return citaRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada"));
     }
 
     public CitaCatalogosDTO obtenerCatalogos() {
@@ -104,16 +105,16 @@ public class CitaService {
 
     private void asignarDatos(Cita cita, CitaRequestDTO datos) {
         Mascota mascota = mascotaRepository.findById(datos.getIdMascota())
-                .orElseThrow(() -> new IllegalArgumentException("La mascota no existe"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "La mascota no existe"));
 
         Servicio servicio = servicioRepository.findById(datos.getIdServicio())
-                .orElseThrow(() -> new IllegalArgumentException("El servicio no existe"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "El servicio no existe"));
 
         Usuario veterinario = usuarioRepository.findById(datos.getIdVeterinario())
-                .orElseThrow(() -> new IllegalArgumentException("El veterinario no existe"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "El veterinario no existe"));
 
         if (veterinario.getRol() == null || !"ADMIN".equals(veterinario.getRol().getNombre())) {
-            throw new IllegalArgumentException("El usuario seleccionado no es veterinario");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El usuario seleccionado no es veterinario");
         }
 
         cita.setMascota(mascota);
@@ -126,18 +127,18 @@ public class CitaService {
 
     private void validarDatos(CitaRequestDTO datos) {
         if (datos.getEstado() == EstadoCita.ATENDIDA) {
-            throw new IllegalArgumentException("Registra una atención para cerrar la cita");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Registra una atención para cerrar la cita");
         }
         if (datos.getIdMascota() == null || datos.getIdServicio() == null
                 || datos.getIdVeterinario() == null || datos.getFechaHora() == null
                 || datos.getMotivo() == null || datos.getMotivo().isBlank()) {
-            throw new IllegalArgumentException("Completa la mascota, servicio, veterinario, fecha y motivo");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Completa la mascota, servicio, veterinario, fecha y motivo");
         }
     }
 
     private Usuario buscarUsuarioPorCorreo(String correo) {
         return usuarioRepository.findByCorreo(correo)
-                .orElseThrow(() -> new IllegalArgumentException("Usuario autenticado no encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Usuario autenticado no encontrado"));
     }
 
     private CitaResponseDTO convertirARespuesta(Cita cita) {
